@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:5173:5173"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/node_modules/.vite
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

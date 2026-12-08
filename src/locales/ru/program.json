@@ -1,0 +1,371 @@
+{
+  "program": [
+    [
+      [
+        {
+          "id": "squat",
+          "name": "Goblet Squat",
+          "detail": "Приседание с гирей до стула",
+          "sets": 2,
+          "min": 8,
+          "max": 12,
+          "unit": "reps"
+        },
+        {
+          "id": "row",
+          "name": "Supported Row",
+          "detail": "Тяга гири с опорой",
+          "sets": 2,
+          "min": 10,
+          "max": 12,
+          "unit": "reps"
+        },
+        {
+          "id": "press",
+          "name": "Floor Press",
+          "detail": "Жим гири лёжа",
+          "sets": 2,
+          "min": 10,
+          "max": 12,
+          "unit": "reps"
+        },
+        {
+          "id": "suitcase",
+          "name": "Suitcase Carry",
+          "detail": "Ходьба с гирей в одной руке",
+          "sets": 2,
+          "min": 30,
+          "max": 30,
+          "unit": "sec"
+        },
+        {
+          "id": "pallof",
+          "name": "Pallof Press",
+          "detail": "Жим резинки",
+          "sets": 2,
+          "min": 10,
+          "max": 12,
+          "unit": "reps"
+        }
+      ],
+      [
+        {
+          "id": "deadlift",
+          "name": "Elevated Deadlift",
+          "detail": "Тяга гири с возвышения",
+          "sets": 2,
+          "min": 8,
+          "max": 12,
+          "unit": "reps"
+        },
+        {
+          "id": "split",
+          "name": "Supported Split Squat",
+          "detail": "Раздельное приседание с опорой",
+          "sets": 2,
+          "min": 8,
+          "max": 12,
+          "unit": "reps"
+        },
+        {
+          "id": "band",
+          "name": "Band Row",
+          "detail": "Тяга резинки",
+          "sets": 2,
+          "min": 12,
+          "max": 12,
+          "unit": "reps"
+        },
+        {
+          "id": "farmer",
+          "name": "Farmer Carry",
+          "detail": "Ходьба с двумя гирями",
+          "sets": 2,
+          "min": 30,
+          "max": 30,
+          "unit": "sec"
+        },
+        {
+          "id": "bridge",
+          "name": "Glute Bridge",
+          "detail": "Ягодичный мост",
+          "sets": 2,
+          "min": 12,
+          "max": 12,
+          "unit": "reps"
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "id": "squat",
+          "name": "Goblet Squat",
+          "detail": "Приседание с гирей",
+          "sets": 3,
+          "min": 8,
+          "max": 12,
+          "unit": "reps"
+        },
+        {
+          "id": "row",
+          "name": "Supported Row",
+          "detail": "Тяга гири с опорой",
+          "sets": 3,
+          "min": 10,
+          "max": 12,
+          "unit": "reps"
+        },
+        {
+          "id": "press",
+          "name": "Floor Press",
+          "detail": "Жим гири лёжа",
+          "sets": 3,
+          "min": 8,
+          "max": 12,
+          "unit": "reps"
+        },
+        {
+          "id": "suitcase",
+          "name": "Suitcase Carry",
+          "detail": "Перенос гири",
+          "sets": 3,
+          "min": 40,
+          "max": 40,
+          "unit": "sec"
+        },
+        {
+          "id": "pallof",
+          "name": "Pallof Press",
+          "detail": "Жим резинки",
+          "sets": 2,
+          "min": 12,
+          "max": 12,
+          "unit": "reps"
+        }
+      ],
+      [
+        {
+          "id": "deadlift",
+          "name": "Kettlebell Deadlift",
+          "detail": "Тяга гири",
+          "sets": 3,
+          "min": 8,
+          "max": 10,
+          "unit": "reps"
+        },
+        {
+          "id": "split",
+          "name": "Weighted Split Squat",
+          "detail": "Раздельное приседание с весом",
+          "sets": 3,
+          "min": 8,
+          "max": 8,
+          "unit": "reps"
+        },
+        {
+          "id": "step",
+          "name": "Step-Up",
+          "detail": "Подъём на платформу",
+          "sets": 2,
+          "min": 10,
+          "max": 10,
+          "unit": "reps"
+        },
+        {
+          "id": "farmer",
+          "name": "Farmer Carry",
+          "detail": "Перенос двух гирь",
+          "sets": 3,
+          "min": 40,
+          "max": 40,
+          "unit": "sec"
+        },
+        {
+          "id": "bridge",
+          "name": "Weighted Glute Bridge",
+          "detail": "Ягодичный мост с весом",
+          "sets": 2,
+          "min": 12,
+          "max": 12,
+          "unit": "reps"
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "id": "squat",
+          "name": "Heavy Goblet Squat",
+          "detail": "Приседание с гирей",
+          "sets": 3,
+          "min": 6,
+          "max": 8,
+          "unit": "reps"
+        },
+        {
+          "id": "row",
+          "name": "Single Arm Row",
+          "detail": "Тяга одной рукой",
+          "sets": 3,
+          "min": 8,
+          "max": 10,
+          "unit": "reps"
+        },
+        {
+          "id": "press",
+          "name": "Single Arm Floor Press",
+          "detail": "Жим одной рукой лёжа",
+          "sets": 3,
+          "min": 8,
+          "max": 8,
+          "unit": "reps"
+        },
+        {
+          "id": "suitcase",
+          "name": "Suitcase Carry",
+          "detail": "Перенос гири",
+          "sets": 3,
+          "min": 45,
+          "max": 45,
+          "unit": "sec"
+        },
+        {
+          "id": "rack",
+          "name": "Front Rack Hold",
+          "detail": "Удержание гири у груди",
+          "sets": 3,
+          "min": 30,
+          "max": 30,
+          "unit": "sec"
+        }
+      ],
+      [
+        {
+          "id": "deadlift",
+          "name": "Kettlebell Deadlift",
+          "detail": "Тяга гири",
+          "sets": 3,
+          "min": 6,
+          "max": 8,
+          "unit": "reps"
+        },
+        {
+          "id": "split",
+          "name": "Front Rack Split Squat",
+          "detail": "Раздельное приседание",
+          "sets": 3,
+          "min": 8,
+          "max": 8,
+          "unit": "reps"
+        },
+        {
+          "id": "rdl",
+          "name": "Supported Single Leg RDL",
+          "detail": "Тяга на одной ноге с опорой",
+          "sets": 2,
+          "min": 8,
+          "max": 8,
+          "unit": "reps"
+        },
+        {
+          "id": "farmer",
+          "name": "Farmer Carry",
+          "detail": "Перенос двух гирь",
+          "sets": 3,
+          "min": 45,
+          "max": 45,
+          "unit": "sec"
+        },
+        {
+          "id": "pallof",
+          "name": "Pallof Press",
+          "detail": "Жим резинки",
+          "sets": 3,
+          "min": 10,
+          "max": 10,
+          "unit": "reps"
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "id": "squat",
+          "name": "Heavy Goblet Squat",
+          "detail": "Приседание с гирей",
+          "sets": 3,
+          "min": 8,
+          "max": 8,
+          "unit": "reps"
+        },
+        {
+          "id": "lunge",
+          "name": "Front Rack Reverse Lunge",
+          "detail": "Обратный выпад",
+          "sets": 3,
+          "min": 8,
+          "max": 8,
+          "unit": "reps"
+        },
+        {
+          "id": "kneel",
+          "name": "Half Kneeling Press",
+          "detail": "Жим с одного колена",
+          "sets": 3,
+          "min": 8,
+          "max": 8,
+          "unit": "reps"
+        },
+        {
+          "id": "offset",
+          "name": "Offset Farmer Carry",
+          "detail": "Перенос разного веса",
+          "sets": 3,
+          "min": 45,
+          "max": 45,
+          "unit": "sec"
+        }
+      ],
+      [
+        {
+          "id": "deadlift",
+          "name": "Kettlebell Deadlift",
+          "detail": "Тяга гири",
+          "sets": 3,
+          "min": 8,
+          "max": 8,
+          "unit": "reps"
+        },
+        {
+          "id": "rdl",
+          "name": "Supported Single Leg RDL",
+          "detail": "Тяга на одной ноге с опорой",
+          "sets": 3,
+          "min": 8,
+          "max": 8,
+          "unit": "reps"
+        },
+        {
+          "id": "chop",
+          "name": "Controlled Band Wood Chop",
+          "detail": "Диагональная тяга резинки",
+          "sets": 2,
+          "min": 10,
+          "max": 10,
+          "unit": "reps"
+        },
+        {
+          "id": "offset",
+          "name": "Offset Farmer Carry",
+          "detail": "Перенос разного веса",
+          "sets": 3,
+          "min": 45,
+          "max": 45,
+          "unit": "sec"
+        }
+      ]
+    ]
+  ],
+  "phases": ["Адаптация", "Силовая база", "Сила", "Интеграция"]
+}

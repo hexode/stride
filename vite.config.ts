@@ -11,7 +11,7 @@ export default defineConfig({
       manifest: {
         name: "Stride",
         short_name: "Stride",
-        lang: "ru",
+        lang: "en",
         description: "Workout log",
         theme_color: "#111318",
         background_color: "#111318",

@@ -1,4 +1,4 @@
-import data from "./locales/ru/program.json" with { type: "json" };
+import data from "./data/program.json" with { type: "json" };
 export type Entry = {
   id: string;
   name: string;

@@ -5,7 +5,7 @@
         {
           "id": "squat",
           "name": "Goblet Squat",
-          "detail": "Приседание с гирей до стула",
+          "detail": "Kettlebell squat to chair",
           "sets": 2,
           "min": 8,
           "max": 12,
@@ -14,7 +14,7 @@
         {
           "id": "row",
           "name": "Supported Row",
-          "detail": "Тяга гири с опорой",
+          "detail": "Supported Row",
           "sets": 2,
           "min": 10,
           "max": 12,
@@ -23,7 +23,7 @@
         {
           "id": "press",
           "name": "Floor Press",
-          "detail": "Жим гири лёжа",
+          "detail": "Floor Press",
           "sets": 2,
           "min": 10,
           "max": 12,
@@ -32,7 +32,7 @@
         {
           "id": "suitcase",
           "name": "Suitcase Carry",
-          "detail": "Ходьба с гирей в одной руке",
+          "detail": "Suitcase Carry",
           "sets": 2,
           "min": 30,
           "max": 30,
@@ -41,7 +41,7 @@
         {
           "id": "pallof",
           "name": "Pallof Press",
-          "detail": "Жим резинки",
+          "detail": "Pallof Press",
           "sets": 2,
           "min": 10,
           "max": 12,
@@ -52,7 +52,7 @@
         {
           "id": "deadlift",
           "name": "Elevated Deadlift",
-          "detail": "Тяга гири с возвышения",
+          "detail": "Elevated Deadlift",
           "sets": 2,
           "min": 8,
           "max": 12,
@@ -61,7 +61,7 @@
         {
           "id": "split",
           "name": "Supported Split Squat",
-          "detail": "Раздельное приседание с опорой",
+          "detail": "Supported Split Squat",
           "sets": 2,
           "min": 8,
           "max": 12,
@@ -70,7 +70,7 @@
         {
           "id": "band",
           "name": "Band Row",
-          "detail": "Тяга резинки",
+          "detail": "Band Row",
           "sets": 2,
           "min": 12,
           "max": 12,
@@ -79,7 +79,7 @@
         {
           "id": "farmer",
           "name": "Farmer Carry",
-          "detail": "Ходьба с двумя гирями",
+          "detail": "Farmer Carry",
           "sets": 2,
           "min": 30,
           "max": 30,
@@ -88,7 +88,7 @@
         {
           "id": "bridge",
           "name": "Glute Bridge",
-          "detail": "Ягодичный мост",
+          "detail": "Glute Bridge",
           "sets": 2,
           "min": 12,
           "max": 12,
@@ -101,7 +101,7 @@
         {
           "id": "squat",
           "name": "Goblet Squat",
-          "detail": "Приседание с гирей",
+          "detail": "Goblet Squat",
           "sets": 3,
           "min": 8,
           "max": 12,
@@ -110,7 +110,7 @@
         {
           "id": "row",
           "name": "Supported Row",
-          "detail": "Тяга гири с опорой",
+          "detail": "Supported Row",
           "sets": 3,
           "min": 10,
           "max": 12,
@@ -119,7 +119,7 @@
         {
           "id": "press",
           "name": "Floor Press",
-          "detail": "Жим гири лёжа",
+          "detail": "Floor Press",
           "sets": 3,
           "min": 8,
           "max": 12,
@@ -128,7 +128,7 @@
         {
           "id": "suitcase",
           "name": "Suitcase Carry",
-          "detail": "Перенос гири",
+          "detail": "Suitcase Carry",
           "sets": 3,
           "min": 40,
           "max": 40,
@@ -137,7 +137,7 @@
         {
           "id": "pallof",
           "name": "Pallof Press",
-          "detail": "Жим резинки",
+          "detail": "Pallof Press",
           "sets": 2,
           "min": 12,
           "max": 12,
@@ -148,7 +148,7 @@
         {
           "id": "deadlift",
           "name": "Kettlebell Deadlift",
-          "detail": "Тяга гири",
+          "detail": "Kettlebell Deadlift",
           "sets": 3,
           "min": 8,
           "max": 10,
@@ -157,7 +157,7 @@
         {
           "id": "split",
           "name": "Weighted Split Squat",
-          "detail": "Раздельное приседание с весом",
+          "detail": "Weighted Split Squat",
           "sets": 3,
           "min": 8,
           "max": 8,
@@ -166,7 +166,7 @@
         {
           "id": "step",
           "name": "Step-Up",
-          "detail": "Подъём на платформу",
+          "detail": "Step-Up",
           "sets": 2,
           "min": 10,
           "max": 10,
@@ -175,7 +175,7 @@
         {
           "id": "farmer",
           "name": "Farmer Carry",
-          "detail": "Перенос двух гирь",
+          "detail": "Farmer Carry",
           "sets": 3,
           "min": 40,
           "max": 40,
@@ -184,7 +184,7 @@
         {
           "id": "bridge",
           "name": "Weighted Glute Bridge",
-          "detail": "Ягодичный мост с весом",
+          "detail": "Weighted Glute Bridge",
           "sets": 2,
           "min": 12,
           "max": 12,
@@ -197,7 +197,7 @@
         {
           "id": "squat",
           "name": "Heavy Goblet Squat",
-          "detail": "Приседание с гирей",
+          "detail": "Heavy Goblet Squat",
           "sets": 3,
           "min": 6,
           "max": 8,
@@ -206,7 +206,7 @@
         {
           "id": "row",
           "name": "Single Arm Row",
-          "detail": "Тяга одной рукой",
+          "detail": "Single Arm Row",
           "sets": 3,
           "min": 8,
           "max": 10,
@@ -215,7 +215,7 @@
         {
           "id": "press",
           "name": "Single Arm Floor Press",
-          "detail": "Жим одной рукой лёжа",
+          "detail": "Single Arm Floor Press",
           "sets": 3,
           "min": 8,
           "max": 8,
@@ -224,7 +224,7 @@
         {
           "id": "suitcase",
           "name": "Suitcase Carry",
-          "detail": "Перенос гири",
+          "detail": "Suitcase Carry",
           "sets": 3,
           "min": 45,
           "max": 45,
@@ -233,7 +233,7 @@
         {
           "id": "rack",
           "name": "Front Rack Hold",
-          "detail": "Удержание гири у груди",
+          "detail": "Front Rack Hold",
           "sets": 3,
           "min": 30,
           "max": 30,
@@ -244,7 +244,7 @@
         {
           "id": "deadlift",
           "name": "Kettlebell Deadlift",
-          "detail": "Тяга гири",
+          "detail": "Kettlebell Deadlift",
           "sets": 3,
           "min": 6,
           "max": 8,
@@ -253,7 +253,7 @@
         {
           "id": "split",
           "name": "Front Rack Split Squat",
-          "detail": "Раздельное приседание",
+          "detail": "Front Rack Split Squat",
           "sets": 3,
           "min": 8,
           "max": 8,
@@ -262,7 +262,7 @@
         {
           "id": "rdl",
           "name": "Supported Single Leg RDL",
-          "detail": "Тяга на одной ноге с опорой",
+          "detail": "Supported Single Leg RDL",
           "sets": 2,
           "min": 8,
           "max": 8,
@@ -271,7 +271,7 @@
         {
           "id": "farmer",
           "name": "Farmer Carry",
-          "detail": "Перенос двух гирь",
+          "detail": "Farmer Carry",
           "sets": 3,
           "min": 45,
           "max": 45,
@@ -280,7 +280,7 @@
         {
           "id": "pallof",
           "name": "Pallof Press",
-          "detail": "Жим резинки",
+          "detail": "Pallof Press",
           "sets": 3,
           "min": 10,
           "max": 10,
@@ -293,7 +293,7 @@
         {
           "id": "squat",
           "name": "Heavy Goblet Squat",
-          "detail": "Приседание с гирей",
+          "detail": "Heavy Goblet Squat",
           "sets": 3,
           "min": 8,
           "max": 8,
@@ -302,7 +302,7 @@
         {
           "id": "lunge",
           "name": "Front Rack Reverse Lunge",
-          "detail": "Обратный выпад",
+          "detail": "Front Rack Reverse Lunge",
           "sets": 3,
           "min": 8,
           "max": 8,
@@ -311,7 +311,7 @@
         {
           "id": "kneel",
           "name": "Half Kneeling Press",
-          "detail": "Жим с одного колена",
+          "detail": "Half Kneeling Press",
           "sets": 3,
           "min": 8,
           "max": 8,
@@ -320,7 +320,7 @@
         {
           "id": "offset",
           "name": "Offset Farmer Carry",
-          "detail": "Перенос разного веса",
+          "detail": "Offset Farmer Carry",
           "sets": 3,
           "min": 45,
           "max": 45,
@@ -331,7 +331,7 @@
         {
           "id": "deadlift",
           "name": "Kettlebell Deadlift",
-          "detail": "Тяга гири",
+          "detail": "Kettlebell Deadlift",
           "sets": 3,
           "min": 8,
           "max": 8,
@@ -340,7 +340,7 @@
         {
           "id": "rdl",
           "name": "Supported Single Leg RDL",
-          "detail": "Тяга на одной ноге с опорой",
+          "detail": "Supported Single Leg RDL",
           "sets": 3,
           "min": 8,
           "max": 8,
@@ -349,7 +349,7 @@
         {
           "id": "chop",
           "name": "Controlled Band Wood Chop",
-          "detail": "Диагональная тяга резинки",
+          "detail": "Controlled Band Wood Chop",
           "sets": 2,
           "min": 10,
           "max": 10,
@@ -358,7 +358,7 @@
         {
           "id": "offset",
           "name": "Offset Farmer Carry",
-          "detail": "Перенос разного веса",
+          "detail": "Offset Farmer Carry",
           "sets": 3,
           "min": 45,
           "max": 45,
@@ -367,5 +367,5 @@
       ]
     ]
   ],
-  "phases": ["Адаптация", "Силовая база", "Сила", "Интеграция"]
+  "phases": ["Adaptation", "Foundation", "Strength", "Integration"]
 }

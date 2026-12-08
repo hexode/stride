@@ -1,4 +1,4 @@
-import { t as translate } from "./i18n.ts";
+import { formatText } from "./format.ts";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { get, set } from "idb-keyval";
@@ -42,25 +42,24 @@ import {
   type Program,
   type Metric,
 } from "./core";
-import { seed, migrate } from "./seed";
+import { seed, migrate, normalizeBuiltinContent } from "./seed";
 import { validBackup } from "./logic.mjs";
 import "./style.css";
 import { SaveQueue } from "./persistence";
 import { restoreBackup } from "./backup";
 const formatDate = (n: number) =>
-  new Date(n).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+  new Date(n).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const metrics: Record<Metric, string> = {
-  sets: translate("Sets"),
-  reps: translate("Repetitions"),
-  seconds: translate("Seconds"),
-  volume: translate("Volume, kg × reps"),
+  sets: "Sets",
+  reps: "Repetitions",
+  seconds: "Seconds",
+  volume: "Volume, kg × reps",
 };
 const builtinHelp = new Map(seed().exercises.map((e) => [e.id, e]));
-const label = (e: Exercise) =>
-  e.unit === "sec" ? translate("Seconds") : translate("Repetitions");
+const label = (e: Exercise) => (e.unit === "sec" ? "Seconds" : "Repetitions");
 function App() {
   const [data, rawPut] = useState<Store | null>(null),
-    [tab, setTab] = useState(translate("Workout")),
+    [tab, setTab] = useState("Workout"),
     [error, setError] = useState(""),
     [saved, setSaved] = useState(false),
     [busy, setBusy] = useState(false),
@@ -82,9 +81,7 @@ function App() {
       if (next && !validStore(next)) {
         queueMicrotask(() =>
           setError(
-            translate(
-              "The change contains invalid data or exceeds the limits. No data was changed.",
-            ),
+            "The change contains invalid data or exceeds the limits. No data was changed.",
           ),
         );
         return current;
@@ -104,24 +101,18 @@ function App() {
       let d: Store;
       if (v2 !== undefined) {
         if (!validStore(v2))
-          throw Error(
-            translate("Could not read the data. It has not been overwritten."),
-          );
-        d = v2;
+          throw Error("Could not read the data. It has not been overwritten.");
+        d = normalizeBuiltinContent(v2);
       } else {
         const v1 = await get("stride-v1");
         if (v1 !== undefined && !validBackup(v1))
           throw Error(
-            translate(
-              "Could not read the legacy log. It has not been overwritten.",
-            ),
+            "Could not read the legacy log. It has not been overwritten.",
           );
         d = v1 ? migrate(v1) : seed();
         if (!validStore(d))
           throw Error(
-            translate(
-              "Could not migrate the legacy data. The original log is preserved.",
-            ),
+            "Could not migrate the legacy data. The original log is preserved.",
           );
         await set("stride-v2", d);
       }
@@ -129,9 +120,7 @@ function App() {
     }
     if (!navigator.locks) {
       setError(
-        translate(
-          "This browser does not support safe local storage. Use a current version of Safari, Chrome, or Firefox.",
-        ),
+        "This browser does not support safe local storage. Use a current version of Safari, Chrome, or Firefox.",
       );
       return;
     }
@@ -147,10 +136,10 @@ function App() {
             resolve();
             return;
           }
-          load().catch((e) => setError(translate(e.message)));
+          load().catch((e) => setError(e.message));
         });
       })
-      .catch((e) => setError(translate(e.message)));
+      .catch((e) => setError(e.message));
     return () => {
       disposed = true;
       release?.();
@@ -165,9 +154,7 @@ function App() {
         if (latest) setSaved(true);
       })
       .catch(() =>
-        setError(
-          translate("Save failed. Keep the app open and export a backup."),
-        ),
+        setError("Save failed. Keep the app open and export a backup."),
       );
   }, [data]);
   useEffect(() => {
@@ -187,21 +174,21 @@ function App() {
   if (blocked)
     return (
       <main>
-        <h1>{translate("Open in another tab")}</h1>
+        <h1>{"Open in another tab"}</h1>
         <p>
-          {translate(
-            "Close the other Stride tab and select Retry. Only one tab can edit the log at a time.",
-          )}
+          {
+            "Close the other Stride tab and select Retry. Only one tab can edit the log at a time."
+          }
         </p>
         <button className="primary" onClick={() => location.reload()}>
-          {translate("Retry")}
+          {"Retry"}
         </button>
       </main>
     );
   if (!data)
     return (
       <main>
-        <p>{error || translate("Loading…")}</p>
+        <p>{error || "Loading…"}</p>
       </main>
     );
   const d = data;
@@ -213,17 +200,17 @@ function App() {
     try {
       put(fn());
     } catch (e) {
-      setError(translate((e as Error).message));
+      setError((e as Error).message);
       setPrograms(false);
     }
   };
   function start(t?: Template) {
     if (d.draft) {
-      setTab(translate("Workout"));
+      setTab("Workout");
       return;
     }
     mutate((x) => ({ ...x, draft: createSession(x, t) }));
-    setTab(translate("Workout"));
+    setTab("Workout");
   }
   function addExercise(e: Exercise) {
     if (editing) {
@@ -264,9 +251,9 @@ function App() {
       await queue.current.save(next);
       put(next);
       setEnding(false);
-      setTab(translate("History"));
+      setTab("History");
     } catch (e) {
-      setError(translate((e as Error).message));
+      setError((e as Error).message);
       setEnding(false);
     } finally {
       setBusy(false);
@@ -287,10 +274,10 @@ function App() {
   async function restore(f?: File) {
     if (!f) return;
     try {
-      if (f.size > 20e6) throw Error(translate("The file exceeds 20 MB."));
+      if (f.size > 20e6) throw Error("The file exceeds 20 MB.");
       const value = await restoreBackup(
         await f.text(),
-        () => confirm(translate("Replace the entire log with this backup?")),
+        () => confirm("Replace the entire log with this backup?"),
         (value) => queue.current.save(value),
       );
       if (value) {
@@ -298,15 +285,15 @@ function App() {
         setError("");
       }
     } catch (e) {
-      setError(translate((e as Error).message));
+      setError((e as Error).message);
     }
   }
   const navs = [
-    [translate("Workout"), Dumbbell],
-    [translate("Exercises"), BookOpen],
-    [translate("History"), CalendarDays],
-    [translate("Progress"), ChartNoAxesCombined],
-    [translate("Settings"), Settings],
+    ["Workout", Dumbbell],
+    ["Exercises", BookOpen],
+    ["History", CalendarDays],
+    ["Progress", ChartNoAxesCombined],
+    ["Settings", Settings],
   ] as const;
   const visible = d.activeProgramId
     ? d.templates.filter((t) =>
@@ -348,47 +335,45 @@ function App() {
           ))}
         </nav>
         <small className="save-state" role="status">
-          {saved ? translate("Saved on this device") : translate("Saving…")}
+          {saved ? "Saved on this device" : "Saving…"}
         </small>
       </aside>
       <main>
         {error && (
           <div className="notice" role="alert">
             {error}
-            <button onClick={() => setError("")}>{translate("Close")}</button>
+            <button onClick={() => setError("")}>{"Close"}</button>
           </div>
         )}
         {needRefresh && (
           <div className="notice">
-            {translate("Update available")}
+            {"Update available"}
             <button
               onClick={async () => {
                 try {
                   await queue.current.flush();
                   await updateServiceWorker(true);
                 } catch {
-                  setError(
-                    translate("Save your data or export a backup first."),
-                  );
+                  setError("Save your data or export a backup first.");
                 }
               }}
             >
-              {translate("Update")}
+              {"Update"}
             </button>
           </div>
         )}
-        {tab === translate("Workout") && !draft && (
+        {tab === "Workout" && !draft && (
           <>
             <div className="toolbar">
-              <h1>{translate("Workout")}</h1>
+              <h1>{"Workout"}</h1>
               <button className="primary" onClick={() => start()}>
                 <Plus size={18} />
-                {translate("Empty workout")}
+                {"Empty workout"}
               </button>
             </div>
             <div className="toolbar">
               <select
-                aria-label={translate("Select program")}
+                aria-label={"Select program"}
                 value={d.activeProgramId || ""}
                 onChange={(e) =>
                   mutate((x) => ({
@@ -397,7 +382,7 @@ function App() {
                   }))
                 }
               >
-                <option value="">{translate("All templates")}</option>
+                <option value="">{"All templates"}</option>
                 {d.programs.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -405,7 +390,7 @@ function App() {
                 ))}
               </select>
               <button className="subtle" onClick={() => setPrograms(true)}>
-                {translate("Programs and progression")}
+                {"Programs and progression"}
               </button>
             </div>
             {d.programs
@@ -416,22 +401,22 @@ function App() {
                   .map((r) => (
                     <div className="notice" key={r.id}>
                       <span>
-                        {translate("Replacement available: ")}
+                        {"Replacement available: "}
                         {d.exercises.find((e) => e.id === r.toExerciseId)?.name}
                       </span>
                       <button onClick={() => setPrograms(true)}>
-                        {translate("View")}
+                        {"View"}
                       </button>
                     </div>
                   )),
               )}
             <div className="section-title">
-              <h2>{translate("Templates")}</h2>
+              <h2>{"Templates"}</h2>
               <button
                 onClick={() => setEditing({ id: uid(), name: "", items: [] })}
               >
                 <Plus size={18} />
-                {translate("Create")}
+                {"Create"}
               </button>
             </div>
             <div className="template-grid">
@@ -440,9 +425,9 @@ function App() {
                   <h2>{t.name}</h2>
                   <p className="muted">
                     {t.items.length}
-                    {translate(" exercises · ")}
+                    {" exercises · "}
                     {t.items.reduce((n, i) => n + i.sets, 0)}
-                    {translate(" sets")}
+                    {" sets"}
                   </p>
                   <ul className="template-exercises">
                     {t.items.map((i) => (
@@ -456,46 +441,43 @@ function App() {
                   </ul>
                   <div className="actions">
                     <button className="primary" onClick={() => start(t)}>
-                      {translate("Start")}
+                      {"Start"}
                     </button>
                     <button
                       className="subtle"
                       onClick={() => setEditing(structuredClone(t))}
                     >
-                      {translate("Edit")}
+                      {"Edit"}
                     </button>
                   </div>
                 </section>
               ))}
             </div>
-            {!visible.length && (
-              <p className="muted">{translate("No templates.")}</p>
-            )}
+            {!visible.length && <p className="muted">{"No templates."}</p>}
           </>
         )}
-        {tab === translate("Workout") && draft && (
+        {tab === "Workout" && draft && (
           <>
             <div className="session-bar">
               <div>
                 <strong>{draft.name}</strong>
                 <span>
                   {Math.max(0, Math.floor((now - draft.startedAt) / 60000))}
-                  {translate(" min · sets: ")}
-                  {completed(draft)} ·{" "}
-                  {saved ? translate("saved") : translate("saving…")}
+                  {" min · sets: "}
+                  {completed(draft)} · {saved ? "saved" : "saving…"}
                 </span>
               </div>
               <button className="primary" onClick={() => setEnding(true)}>
-                {translate("Finish")}
+                {"Finish"}
               </button>
             </div>
             {d.restUntil > now && (
               <div className="rest">
-                {translate("Rest: ")}
+                {"Rest: "}
                 {Math.min(90, Math.ceil((d.restUntil - now) / 1000))}
-                {translate(" sec")}
+                {" sec"}
                 <button onClick={() => mutate((x) => ({ ...x, restUntil: 0 }))}>
-                  {translate("Skip")}
+                  {"Skip"}
                 </button>
               </div>
             )}
@@ -522,14 +504,15 @@ function App() {
                     <div className="section-title">
                       <h2>{i.exercise.name}</h2>
                       <button
-                        aria-label={translate("Remove exercise {0}", index + 1)}
+                        aria-label={formatText(
+                          "Remove exercise {0}",
+                          index + 1,
+                        )}
                         onClick={() => {
                           if (
                             !i.sets.some((s) => s.done) ||
                             confirm(
-                              translate(
-                                "Remove this exercise and its completed sets?",
-                              ),
+                              "Remove this exercise and its completed sets?",
                             )
                           )
                             editDraft((s) => ({
@@ -543,32 +526,26 @@ function App() {
                     </div>
                     <Help exercise={i.exercise} />
                     <p className="previous">
-                      {translate("Previous result: ")}
+                      {"Previous result: "}
                       {previous
                         ? previous.sets
                             .filter((x) => x.done)
                             .map((x) =>
-                              translate(
+                              formatText(
                                 "{0} kg × {1}{2}",
                                 x.weight,
                                 x.value,
-                                i.exercise.unit === "sec"
-                                  ? translate(" sec")
-                                  : "",
+                                i.exercise.unit === "sec" ? " sec" : "",
                               ),
                             )
                             .join(" · ")
-                        : translate("no records")}
+                        : "no records"}
                     </p>
                     <div className="set-row labels">
-                      <span>{translate("Set")}</span>
-                      <span>{translate("Kg")}</span>
-                      <span>
-                        {i.exercise.unit === "sec"
-                          ? translate("Sec")
-                          : translate("Reps")}
-                      </span>
-                      <span>{translate("Done")}</span>
+                      <span>{"Set"}</span>
+                      <span>{"Kg"}</span>
+                      <span>{i.exercise.unit === "sec" ? "Sec" : "Reps"}</span>
+                      <span>{"Done"}</span>
                       <span />
                     </div>
                     {i.sets.map((s, si) => (
@@ -578,7 +555,7 @@ function App() {
                       >
                         <span>{si + 1}</span>
                         <NumberInput
-                          aria={translate("Weight {0}.{1}", index + 1, si + 1)}
+                          aria={formatText("Weight {0}.{1}", index + 1, si + 1)}
                           value={s.weight}
                           min={0}
                           onValue={(v) =>
@@ -618,7 +595,7 @@ function App() {
                           }
                         />
                         <button
-                          aria-label={translate(
+                          aria-label={formatText(
                             "Set {0}.{1} completed",
                             index + 1,
                             si + 1,
@@ -653,16 +630,13 @@ function App() {
                           <Check size={20} />
                         </button>
                         <button
-                          aria-label={translate(
+                          aria-label={formatText(
                             "Remove set {0}.{1}",
                             index + 1,
                             si + 1,
                           )}
                           onClick={() => {
-                            if (
-                              !s.done ||
-                              confirm(translate("Remove the completed set?"))
-                            )
+                            if (!s.done || confirm("Remove the completed set?"))
                               editDraft((w) => ({
                                 ...w,
                                 items: w.items.map((a) =>
@@ -706,7 +680,7 @@ function App() {
                         }))
                       }
                     >
-                      {translate("Add set")}
+                      {"Add set"}
                     </button>
                   </section>
                 );
@@ -714,10 +688,10 @@ function App() {
             </div>
             <button className="subtle full" onClick={() => setPicker(true)}>
               <Plus size={18} />
-              {translate("Add exercise")}
+              {"Add exercise"}
             </button>
             <label>
-              {translate("Notes")}
+              {"Notes"}
               <textarea
                 maxLength={10000}
                 value={draft.note}
@@ -728,17 +702,17 @@ function App() {
             </label>
           </>
         )}
-        {tab === translate("Exercises") && (
+        {tab === "Exercises" && (
           <>
             <div className="toolbar">
-              <h1>{translate("Exercises")}</h1>
+              <h1>{"Exercises"}</h1>
               <button className="primary" onClick={() => setExerciseForm(true)}>
-                {translate("Create")}
+                {"Create"}
               </button>
             </div>
             <input
               className="full"
-              placeholder={translate("Search exercises")}
+              placeholder={"Search exercises"}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -757,11 +731,11 @@ function App() {
             </div>
           </>
         )}
-        {tab === translate("History") && (
+        {tab === "History" && (
           <>
-            <h1>{translate("History")}</h1>
+            <h1>{"History"}</h1>
             {!d.sessions.length && (
-              <p className="muted">{translate("No completed workouts.")}</p>
+              <p className="muted">{"No completed workouts."}</p>
             )}
             <div className="history">
               {[...d.sessions].reverse().map((s) => (
@@ -772,11 +746,11 @@ function App() {
                   </div>
                   <p className="muted">
                     {Math.round((s.endedAt! - s.startedAt) / 60000)}
-                    {translate(" min · sets: ")}
+                    {" min · sets: "}
                     {completed(s)}
                   </p>
                   <details>
-                    <summary>{translate("Sets")}</summary>
+                    <summary>{"Sets"}</summary>
                     {s.items.map((i) => (
                       <p key={i.id}>
                         <strong>{i.exercise.name}</strong>
@@ -784,16 +758,14 @@ function App() {
                         {i.sets
                           .filter((x) => x.done)
                           .map((x) =>
-                            translate(
+                            formatText(
                               "{0} kg × {1}{2}",
                               x.weight,
                               x.value,
-                              i.exercise.unit === "sec"
-                                ? translate(" sec")
-                                : "",
+                              i.exercise.unit === "sec" ? " sec" : "",
                             ),
                           )
-                          .join(" · ") || translate("Not completed")}
+                          .join(" · ") || "Not completed"}
                       </p>
                     ))}
                   </details>
@@ -803,16 +775,16 @@ function App() {
             </div>
           </>
         )}
-        {tab === translate("Progress") && (
+        {tab === "Progress" && (
           <>
-            <h1>{translate("Progress")}</h1>
+            <h1>{"Progress"}</h1>
             <div className="toolbar">
               <select
-                aria-label={translate("Chart exercise")}
+                aria-label={"Chart exercise"}
                 value={selectedExercise}
                 onChange={(e) => selectExercise(e.target.value)}
               >
-                <option value="">{translate("Select an exercise")}</option>
+                <option value="">{"Select an exercise"}</option>
                 {d.exercises.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.name}
@@ -820,7 +792,7 @@ function App() {
                 ))}
               </select>
               <select
-                aria-label={translate("Metric")}
+                aria-label={"Metric"}
                 value={effectiveMetric}
                 onChange={(e) => setMetric(e.target.value as Metric)}
               >
@@ -838,8 +810,8 @@ function App() {
               {!points.length ? (
                 <p className="muted">
                   {selectedExercise
-                    ? translate("No completed sets for this exercise.")
-                    : translate("Select an exercise to view its chart.")}
+                    ? "No completed sets for this exercise."
+                    : "Select an exercise to view its chart."}
                 </p>
               ) : (
                 <ResponsiveContainer width="100%" height={300}>
@@ -864,28 +836,28 @@ function App() {
                 </ResponsiveContainer>
               )}
               <p className="hint">
-                {translate(
-                  "Only completed sets count. Enter the combined weight of two kettlebells. Timed exercises are measured in seconds.",
-                )}
+                {
+                  "Only completed sets count. Enter the combined weight of two kettlebells. Timed exercises are measured in seconds."
+                }
               </p>
             </section>
           </>
         )}
-        {tab === translate("Settings") && (
+        {tab === "Settings" && (
           <>
-            <h1>{translate("Settings")}</h1>
+            <h1>{"Settings"}</h1>
             <section className="panel">
-              <h2>{translate("Backups")}</h2>
+              <h2>{"Backups"}</h2>
               <p className="muted">
-                {translate(
-                  "Data is stored on this device. There is no automatic synchronization.",
-                )}
+                {
+                  "Data is stored on this device. There is no automatic synchronization."
+                }
               </p>
               <button className="primary" onClick={download}>
-                {translate("Export JSON")}
+                {"Export JSON"}
               </button>
               <label className="import">
-                {translate("Import JSON")}
+                {"Import JSON"}
                 <input
                   type="file"
                   accept=".json,application/json"
@@ -896,18 +868,16 @@ function App() {
                 />
               </label>
               <p className="hint">
-                {translate("Last export: ")}
-                {d.backupAt
-                  ? formatDate(d.backupAt)
-                  : translate("not created yet")}
+                {"Last export: "}
+                {d.backupAt ? formatDate(d.backupAt) : "not created yet"}
               </p>
             </section>
             <section className="panel">
-              <h2>{translate("Installation")}</h2>
+              <h2>{"Installation"}</h2>
               <p>
-                {translate(
-                  "On iPhone: Safari → Share → Add to Home Screen. The app is available offline after the first load.",
-                )}
+                {
+                  "On iPhone: Safari → Share → Add to Home Screen. The app is available offline after the first load."
+                }
               </p>
             </section>
           </>
@@ -927,26 +897,26 @@ function App() {
       </div>
       {ending && draft && (
         <Modal
-          title={translate("Finish workout?")}
+          title={"Finish workout?"}
           close={() => !busy && setEnding(false)}
         >
           {completed(draft) ? (
             <>
               <p>
-                {translate("Save completed sets: ")}
+                {"Save completed sets: "}
                 {completed(draft)}
-                {translate("? Unchecked sets are excluded.")}
+                {"? Unchecked sets are excluded."}
               </p>
               <button className="primary full" disabled={busy} onClick={finish}>
-                {busy ? translate("Saving…") : translate("Save workout")}
+                {busy ? "Saving…" : "Save workout"}
               </button>
             </>
           ) : (
             <>
               <p>
-                {translate(
-                  "No sets are marked as completed. Return to the workout and check a completed set.",
-                )}
+                {
+                  "No sets are marked as completed. Return to the workout and check a completed set."
+                }
               </p>
               <button
                 className="danger full"
@@ -955,7 +925,7 @@ function App() {
                   setEnding(false);
                 }}
               >
-                {translate("Finish without saving")}
+                {"Finish without saving"}
               </button>
             </>
           )}
@@ -964,7 +934,7 @@ function App() {
             disabled={busy}
             onClick={() => setEnding(false)}
           >
-            {translate("Return to workout")}
+            {"Return to workout"}
           </button>
         </Modal>
       )}
@@ -972,13 +942,13 @@ function App() {
         <Modal
           title={
             d.templates.some((t) => t.id === editing.id)
-              ? translate("Edit template")
-              : translate("New template")
+              ? "Edit template"
+              : "New template"
           }
           close={() => setEditing(null)}
         >
           <label>
-            {translate("Name")}
+            {"Name"}
             <input
               maxLength={200}
               value={editing.name}
@@ -992,7 +962,7 @@ function App() {
               </strong>
               <div className="editor-numbers">
                 <label>
-                  {translate("Sets")}
+                  {"Sets"}
                   <NumberInput
                     integer
                     value={i.sets}
@@ -1009,7 +979,7 @@ function App() {
                   />
                 </label>
                 <label>
-                  {translate("Reps / sec")}
+                  {"Reps / sec"}
                   <NumberInput
                     value={i.target}
                     min={1}
@@ -1024,7 +994,7 @@ function App() {
                   />
                 </label>
                 <label>
-                  {translate("Kg")}
+                  {"Kg"}
                   <NumberInput
                     value={i.weight}
                     min={0}
@@ -1048,7 +1018,7 @@ function App() {
                     setEditing({ ...editing, items: a });
                   }}
                 >
-                  {translate("Move up")}
+                  {"Move up"}
                 </button>
                 <button
                   onClick={() =>
@@ -1058,13 +1028,13 @@ function App() {
                     })
                   }
                 >
-                  {translate("Remove")}
+                  {"Remove"}
                 </button>
               </div>
             </div>
           ))}
           <button className="subtle full" onClick={() => setPicker(true)}>
-            {translate("Add exercise")}
+            {"Add exercise"}
           </button>
           <button
             className="primary full"
@@ -1079,15 +1049,15 @@ function App() {
               setEditing(null);
             }}
           >
-            {translate("Save template")}
+            {"Save template"}
           </button>
         </Modal>
       )}
       {picker && (
-        <Modal title={translate("Add exercise")} close={() => setPicker(false)}>
+        <Modal title={"Add exercise"} close={() => setPicker(false)}>
           <input
             className="full"
-            placeholder={translate("Search")}
+            placeholder={"Search"}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -1116,7 +1086,7 @@ function App() {
       )}
       {programs && (
         <Modal
-          title={translate("Programs and progression")}
+          title={"Programs and progression"}
           close={() => setPrograms(false)}
         >
           <ProgramForm
@@ -1141,40 +1111,38 @@ function App() {
                   </strong>
                   <p>
                     {metrics[r.metric]}
-                    {translate(" over ")}
+                    {" over "}
                     {r.days}
-                    {translate(" days: ")}
-                    {ruleValue(d, r).toLocaleString("ru-RU")} / {r.threshold}
+                    {" days: "}
+                    {ruleValue(d, r).toLocaleString("en-GB")} / {r.threshold}
                   </p>
                   <p className="hint">
-                    {translate("Replacement: ")}
+                    {"Replacement: "}
                     {r.sets} × {r.target}, {r.weight}
-                    {translate(" kg. Applies to future template starts only.")}
+                    {" kg. Applies to future template starts only."}
                   </p>
                   {r.appliedAt ? (
                     <button
                       onClick={() => tryChange(() => undoRule(d, p.id, r.id))}
                     >
-                      {translate("Undo replacement")}
+                      {"Undo replacement"}
                     </button>
                   ) : r.unlockedAt ? (
                     <button
                       className="primary"
                       onClick={() => tryChange(() => applyRule(d, p.id, r.id))}
                     >
-                      {translate("Apply replacement")}
+                      {"Apply replacement"}
                     </button>
                   ) : (
-                    <small>{translate("Threshold not reached")}</small>
+                    <small>{"Threshold not reached"}</small>
                   )}
                   <button
                     className="danger"
                     onClick={() => {
                       if (
                         confirm(
-                          translate(
-                            "Delete this rule? Any applied replacement will remain in the template.",
-                          ),
+                          "Delete this rule? Any applied replacement will remain in the template.",
                         )
                       )
                         mutate((x) => ({
@@ -1190,12 +1158,12 @@ function App() {
                         }));
                     }}
                   >
-                    {translate("Delete rule")}
+                    {"Delete rule"}
                   </button>
                 </div>
               ))}
               <button className="subtle full" onClick={() => setRuleEditor(p)}>
-                {translate("Add rule")}
+                {"Add rule"}
               </button>
             </section>
           ))}
@@ -1226,7 +1194,7 @@ function Help({ exercise }: { exercise: Exercise }) {
   const e = builtinHelp.get(exercise.id) || exercise;
   return (
     <details className="exercise-help">
-      <summary>{translate("Instructions")}</summary>
+      <summary>{"Instructions"}</summary>
       {e.instruction ? (
         <div className="instructions">
           {e.instruction.split("\n").map((line, i) => (
@@ -1234,7 +1202,7 @@ function Help({ exercise }: { exercise: Exercise }) {
           ))}
         </div>
       ) : (
-        <p>{translate("No instructions provided.")}</p>
+        <p>{"No instructions provided."}</p>
       )}
       {e.helpKey === "squat" && (
         <a
@@ -1242,7 +1210,7 @@ function Help({ exercise }: { exercise: Exercise }) {
           target="_blank"
           rel="noreferrer"
         >
-          {translate("Technique video · NASM")}
+          {"Technique video · NASM"}
         </a>
       )}
     </details>
@@ -1291,12 +1259,12 @@ function NumberInput({
         onBlur={() => {
           if (!valid(raw)) {
             setWarning(
-              translate(
+              formatText(
                 "Kept {0}. Allowed: {1}–{2}{3}.",
                 value,
                 min,
                 max,
-                integer ? translate(", whole numbers only") : "",
+                integer ? ", whole numbers only" : "",
               ),
             );
             setRaw(String(value));
@@ -1332,7 +1300,7 @@ function Modal({
     >
       <div className="toolbar">
         <h2>{title}</h2>
-        <button aria-label={translate("Close dialog")} onClick={close}>
+        <button aria-label={"Close dialog"} onClick={close}>
           <X />
         </button>
       </div>
@@ -1351,7 +1319,7 @@ function ExerciseForm({
     [unit, U] = useState<"reps" | "sec">("reps"),
     [instruction, I] = useState("");
   return (
-    <Modal title={translate("New exercise")} close={close}>
+    <Modal title={"New exercise"} close={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -1360,7 +1328,7 @@ function ExerciseForm({
         }}
       >
         <label>
-          {translate("Name")}
+          {"Name"}
           <input
             required
             maxLength={200}
@@ -1369,24 +1337,24 @@ function ExerciseForm({
           />
         </label>
         <label>
-          {translate("Measurement")}
+          {"Measurement"}
           <select
             value={unit}
             onChange={(e) => U(e.target.value as "reps" | "sec")}
           >
-            <option value="reps">{translate("Weight and repetitions")}</option>
-            <option value="sec">{translate("Weight and seconds")}</option>
+            <option value="reps">{"Weight and repetitions"}</option>
+            <option value="sec">{"Weight and seconds"}</option>
           </select>
         </label>
         <label>
-          {translate("Instructions")}
+          {"Instructions"}
           <textarea
             maxLength={10000}
             value={instruction}
             onChange={(e) => I(e.target.value)}
           />
         </label>
-        <button className="primary full">{translate("Create exercise")}</button>
+        <button className="primary full">{"Create exercise"}</button>
       </form>
     </Modal>
   );
@@ -1402,9 +1370,9 @@ function ProgramForm({
     [ids, I] = useState<string[]>([]);
   return (
     <details>
-      <summary>{translate("Create program")}</summary>
+      <summary>{"Create program"}</summary>
       <label>
-        {translate("Program name")}
+        {"Program name"}
         <input
           maxLength={200}
           value={name}
@@ -1436,7 +1404,7 @@ function ProgramForm({
           I([]);
         }}
       >
-        {translate("Create program")}
+        {"Create program"}
       </button>
     </details>
   );
@@ -1468,9 +1436,9 @@ function RuleForm({
   const i = t?.items.find((i) => i.id === iid);
   const e = store.exercises.find((e) => e.id === i?.exerciseId);
   return (
-    <Modal title={translate("Replacement rule")} close={close}>
+    <Modal title={"Replacement rule"} close={close}>
       <label>
-        {translate("Template")}
+        {"Template"}
         <select
           value={tid}
           onChange={(e) => {
@@ -1487,7 +1455,7 @@ function RuleForm({
         </select>
       </label>
       <label>
-        {translate("Source exercise")}
+        {"Source exercise"}
         <select
           value={iid}
           onChange={(e) => {
@@ -1496,7 +1464,7 @@ function RuleForm({
             To("");
           }}
         >
-          <option value="">{translate("Select")}</option>
+          <option value="">{"Select"}</option>
           {t?.items.map((i) => (
             <option value={i.id} key={i.id}>
               {store.exercises.find((e) => e.id === i.exerciseId)?.name}
@@ -1506,7 +1474,7 @@ function RuleForm({
       </label>
       <div className="editor-numbers">
         <label>
-          {translate("Days")}
+          {"Days"}
           <NumberInput
             integer
             value={days}
@@ -1516,12 +1484,12 @@ function RuleForm({
           />
         </label>
         <label>
-          {translate("Threshold")}
+          {"Threshold"}
           <NumberInput value={threshold} min={1} onValue={Th} />
         </label>
       </div>
       <label>
-        {translate("Metric")}
+        {"Metric"}
         <select value={metric} onChange={(e) => M(e.target.value as Metric)}>
           {(e?.unit === "sec"
             ? ["sets", "seconds"]
@@ -1534,9 +1502,9 @@ function RuleForm({
         </select>
       </label>
       <label>
-        {translate("Replacement exercise")}
+        {"Replacement exercise"}
         <select value={to} onChange={(e) => To(e.target.value)}>
-          <option value="">{translate("Select")}</option>
+          <option value="">{"Select"}</option>
           {store.exercises
             .filter((x) => x.id !== i?.exerciseId)
             .map((e) => (
@@ -1546,10 +1514,10 @@ function RuleForm({
             ))}
         </select>
       </label>
-      <p>{translate("Starting values for the replacement:")}</p>
+      <p>{"Starting values for the replacement:"}</p>
       <div className="editor-numbers">
         <label>
-          {translate("Sets")}
+          {"Sets"}
           <NumberInput
             integer
             value={sets}
@@ -1560,19 +1528,17 @@ function RuleForm({
         </label>
         <label>
           {store.exercises.find((e) => e.id === to)?.unit === "sec"
-            ? translate("Seconds")
-            : translate("Repetitions")}
+            ? "Seconds"
+            : "Repetitions"}
           <NumberInput value={target} min={1} onValue={V} />
         </label>
         <label>
-          {translate("Kg")}
+          {"Kg"}
           <NumberInput value={weight} min={0} onValue={W} />
         </label>
       </div>
       <p className="hint">
-        {translate(
-          "Apply the replacement manually after reaching the threshold.",
-        )}
+        {"Apply the replacement manually after reaching the threshold."}
       </p>
       <button
         className="primary full"
@@ -1594,7 +1560,7 @@ function RuleForm({
           })
         }
       >
-        {translate("Save rule")}
+        {"Save rule"}
       </button>
     </Modal>
   );

@@ -1,4 +1,4 @@
-import { t as translate } from "./i18n.ts";
+import { formatText } from "./format.ts";
 import { program, phases } from "./program.ts";
 import { instructions } from "./instructions.ts";
 import {
@@ -8,57 +8,55 @@ import {
   type Exercise,
   type Session,
 } from "./core.ts";
-const legacyId = (e: any) => `legacy:${e.id}:${e.name}:${e.detail}`;
+const exerciseId = (e: any) =>
+  `builtin:${e.id}:${e.name}${e.detail?.includes("chair") ? ":chair" : ""}`;
 function convertExercise(e: any): Exercise {
   const h = instructions[e.id];
   let steps = h ? [...h.steps] : [];
+  let cue = h?.cue;
   if (e.id === "squat") {
-    if (e.detail.includes(translate("chair")))
-      steps[2] = translate(
-        "Stand up without jerking. Keep your knees aligned with your toes.",
-      );
+    if (
+      e.id === "squat" &&
+      e.name === "Goblet Squat" &&
+      e.detail.includes("chair")
+    )
+      steps[2] =
+        "Stand up without jerking. Keep your knees aligned with your toes.";
     else {
-      steps[0] = translate(
-        "Stand about shoulder-width apart with your toes slightly turned out. Hold the kettlebell with both hands at your chest.",
-      );
-      steps[1] = translate(
-        "Bend your knees and hips while keeping your whole foot on the floor. Lower through a controlled range of motion.",
-      );
-      steps[2] = translate(
-        "Stand up without jerking. Keep your knees aligned with your toes.",
-      );
+      cue =
+        "Keep your heels on the floor and your knees aligned with your toes.";
+      steps[0] =
+        "Stand about shoulder-width apart with your toes slightly turned out. Hold the kettlebell with both hands at your chest.";
+      steps[1] =
+        "Bend your knees and hips while keeping your whole foot on the floor. Lower through a controlled range of motion.";
+      steps[2] =
+        "Stand up without jerking. Keep your knees aligned with your toes.";
     }
   }
   if (e.id === "deadlift")
     steps[0] = e.name.includes("Elevated")
-      ? translate(
-          "Place the kettlebell on a stable raised surface between your feet.",
-        )
-      : translate("Place the kettlebell on the floor between your feet.");
+      ? "Place the kettlebell on a stable raised surface between your feet."
+      : "Place the kettlebell on the floor between your feet.";
   if (e.id === "split") {
     steps[0] =
-      translate(
-        "Use a split stance with one foot forward and the rear heel raised.",
-      ) +
+      "Use a split stance with one foot forward and the rear heel raised." +
       (e.name.includes("Supported")
-        ? translate(" Hold a stable support with one hand.")
+        ? " Hold a stable support with one hand."
         : "");
     steps[2] =
-      translate(
-        "Stand up without moving your feet. Switch legs after the set.",
-      ) +
+      "Stand up without moving your feet. Switch legs after the set." +
       (e.name.includes("Front Rack")
-        ? translate(" Hold the kettlebell at your shoulder.")
+        ? " Hold the kettlebell at your shoulder."
         : "");
   }
   const name = e.name.includes("Heavy")
-    ? translate("Heavy kettlebell squat")
+    ? "Heavy kettlebell squat"
     : e.detail || e.name;
   return {
-    id: legacyId(e),
+    id: exerciseId(e),
     name,
     unit: e.unit,
-    instruction: h ? [...steps, h.count, h.cue].join("\n") : "",
+    instruction: h ? [...steps, h.count, cue].join("\n") : "",
     helpKey: e.id,
   };
 }
@@ -72,10 +70,10 @@ export function seed(): Store {
       }
       d.templates.push({
         id: `legacy-template-${pi}-${ki}`,
-        name: translate("Kettlebells {0} · {1}", ki ? "B" : "A", phases[pi]),
+        name: formatText("Kettlebells {0} · {1}", ki ? "B" : "A", phases[pi]),
         items: items.map((e) => ({
           id: uid(),
-          exerciseId: legacyId(e),
+          exerciseId: exerciseId(e),
           sets: e.sets,
           target: e.min,
           weight: 0,
@@ -86,7 +84,7 @@ export function seed(): Store {
   d.programs = [
     {
       id: "kettlebells",
-      name: translate("Kettlebells"),
+      name: "Kettlebells",
       templateIds: d.templates.map((t) => t.id),
       rules: [],
     },
@@ -97,23 +95,26 @@ export function migrate(old: any): Store {
   const d = seed();
   const convert = (s: any, done: boolean): Session => ({
     id: s.id,
-    name: translate("Workout {0}", s.kind ? "B" : "A"),
+    name: formatText("Workout {0}", s.kind ? "B" : "A"),
     templateId: `legacy-template-${s.phase}-${s.kind}`,
     startedAt: s.start,
     endedAt: done ? s.start + s.duration * 1000 : null,
     note: [
       s.note,
-      translate(
+      formatText(
         "RPE: {0}; discomfort: {1}; next morning: {2}",
         s.rpe,
         s.pain,
-        s.morning || translate("not recorded"),
+        s.morning || "not recorded",
       ),
     ]
       .filter(Boolean)
       .join("\n"),
     items: s.exercises.map((e: any) => {
-      const ex = convertExercise(e);
+      const preset = program[s.phase]?.[s.kind]?.find(
+        (entry) => entry.id === e.id && entry.name === e.name,
+      );
+      const ex = convertExercise(preset || e);
       if (!d.exercises.some((x) => x.id === ex.id)) d.exercises.push(ex);
       return {
         id: uid(),
@@ -130,4 +131,75 @@ export function migrate(old: any): Store {
   d.draft = old.active ? convert(old.active, false) : null;
   d.backupAt = old.backup;
   return d;
+}
+
+export function normalizeBuiltinContent(input: Store): Store {
+  const result = structuredClone(input);
+  const defaults = seed();
+  const catalog = new Map(
+    defaults.exercises.map((exercise) => [exercise.id, exercise]),
+  );
+  const chairExerciseId = input.templates.find(
+    (template) => template.id === "legacy-template-0-0",
+  )?.items[0]?.exerciseId;
+  const normalizeExercise = (exercise: Exercise): Exercise => {
+    const match = /^legacy:([^:]+):([^:]+):(.+)$/.exec(exercise.id);
+    let lookupId = exercise.id;
+    if (match) {
+      const chair =
+        match[1] === "squat" &&
+        match[2] === "Goblet Squat" &&
+        (exercise.id === chairExerciseId || match[3].split(/\s+/).length > 3);
+      lookupId = `builtin:${match[1]}:${match[2]}${chair ? ":chair" : ""}`;
+    }
+    const builtin = catalog.get(lookupId);
+    if (!builtin || !match) return exercise;
+    const defaultName =
+      exercise.name === match[3] ||
+      (match[2].includes("Heavy") &&
+        /\p{Script=Cyrillic}/u.test(exercise.name));
+    return {
+      ...exercise,
+      name: defaultName ? builtin.name : exercise.name,
+      instruction: /\p{Script=Cyrillic}/u.test(exercise.instruction)
+        ? builtin.instruction
+        : exercise.instruction,
+    };
+  };
+  result.exercises = result.exercises.map(normalizeExercise);
+  const renamedTemplates = new Map<string, string>();
+  for (const template of result.templates) {
+    const builtin = defaults.templates.find(
+      (candidate) => candidate.id === template.id,
+    );
+    if (builtin && /^\p{Script=Cyrillic}+ [AB] · /u.test(template.name)) {
+      renamedTemplates.set(template.id, template.name);
+      template.name = builtin.name;
+    }
+  }
+  for (const program of result.programs) {
+    if (
+      program.id === "kettlebells" &&
+      /^\p{Script=Cyrillic}+$/u.test(program.name)
+    )
+      program.name = "Kettlebells";
+  }
+  for (const session of [
+    ...result.sessions,
+    ...(result.draft ? [result.draft] : []),
+  ]) {
+    if (
+      session.templateId &&
+      renamedTemplates.get(session.templateId) === session.name
+    ) {
+      session.name = result.templates.find(
+        (template) => template.id === session.templateId,
+      )!.name;
+    } else if (/^\p{Script=Cyrillic}+ [AB]$/u.test(session.name)) {
+      session.name = `Workout ${session.name.slice(-1)}`;
+    }
+    for (const item of session.items)
+      item.exercise = normalizeExercise(item.exercise);
+  }
+  return result;
 }

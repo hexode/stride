@@ -77,7 +77,11 @@ export function Foundation({
                     <p>
                       {r.exercise.name} · {r.count} × {r.value}{" "}
                       {r.exercise.unit}
-                      {k === "slide" ? " / side" : ""}
+                      {k === "lunge"
+                        ? " / leg"
+                        : k === "slide"
+                          ? " / side"
+                          : ""}
                     </p>
                     <Movement exercise={r.exercise} />
                   </div>

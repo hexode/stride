@@ -1,4 +1,11 @@
-import { migrateFoundationSession } from "./conditioning.ts";
+import { upgradePlan, keys } from "./tracks.ts";
+import { changePrescription } from "./liveWorkout.ts";
+import {
+  initialPlan,
+  isFoundation,
+  foundationSession,
+  migrateFoundationSession,
+} from "./conditioning.ts";
 import { formatText } from "./format.ts";
 import { program, phases } from "./program.ts";
 import { instructions } from "./instructions.ts";
@@ -204,5 +211,31 @@ export function normalizeBuiltinContent(input: Store): Store {
   }
   result.sessions = result.sessions.map(migrateFoundationSession);
   if (result.draft) result.draft = migrateFoundationSession(result.draft);
+  if (result.foundation) result.foundation = upgradePlan(result.foundation);
+  const draft = result.draft;
+  if (
+    draft &&
+    isFoundation(draft) &&
+    !draft.items.some((i) => i.exercise.id === "conditioning-lunge") &&
+    draft.items.some((i) =>
+      ["conditioning-pull", "conditioning-fullPull"].includes(i.exercise.id),
+    )
+  ) {
+    const plan = result.foundation ?? initialPlan([draft]);
+    const items = draft.items
+      .map((i) =>
+        ["conditioning-pull", "conditioning-fullPull"].includes(i.exercise.id)
+          ? { ...i, sets: i.sets.filter((set) => set.done) }
+          : i,
+      )
+      .filter((i) => i.sets.length);
+    const lunge = foundationSession(plan).items.find(
+      (i) => i.exercise.id === "conditioning-lunge",
+    )!;
+    let next = { ...draft, items: [...items, lunge] };
+    if (String(next.focusTrack) === "pull") next.focusTrack = "lunge";
+    for (const k of keys) next = changePrescription(next, k, plan[k]);
+    result.draft = next;
+  }
   return result;
 }

@@ -272,7 +272,9 @@ function session(s: any): boolean {
   return (
     s &&
     id(s.id) &&
-    (s.focusTrack === undefined || trackKeys.includes(s.focusTrack)) &&
+    (s.focusTrack === undefined ||
+      trackKeys.includes(s.focusTrack) ||
+      s.focusTrack === "pull") &&
     name(s.name) &&
     (s.templateId === null || text(s.templateId)) &&
     num(s.startedAt) &&

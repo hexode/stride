@@ -114,7 +114,7 @@ export function ActiveWorkout({
             {set ? (
               <>
                 {set.value} {item.exercise.unit}
-                {key === "slide" ? " / side" : ""}
+                {key === "lunge" ? " / leg" : key === "slide" ? " / side" : ""}
                 {set.weight > 0 ? " · " + set.weight + " kg" : ""}
               </>
             ) : (

@@ -35,7 +35,10 @@ export function HistoryScreen({ d }: { d: Store }) {
                           (x.weight ? x.weight + " kg × " : "") +
                           x.value +
                           " " +
-                          i.exercise.unit,
+                          i.exercise.unit +
+                          (i.exercise.id === "conditioning-lunge"
+                            ? " / leg"
+                            : ""),
                       )
                       .join(" · ") || "Not completed"}
                   </p>

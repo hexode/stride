@@ -8,6 +8,7 @@ const clips = new Set([
   "goblet",
   "push",
   "floorPush",
+  "lunge",
   "pull",
   "fullPull",
   "bridge",

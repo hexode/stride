@@ -18,9 +18,9 @@ const movements = {
     "Incline push-up",
     "Place your hands on a stable counter or wall. Bend your elbows to bring your chest toward the support, then press away.",
   ],
-  pull: [
-    "Foot-assisted pull-up",
-    "Use a secure bar and a stable platform beneath your feet. Keep weight on your feet as you pull and lower. Skip if you do not have a safe setup.",
+  lunge: [
+    "Reverse lunge",
+    "Stand with your feet hip-width apart. Step one foot back and bend both knees through a comfortable range. Push through the front foot to return. Complete the listed repetitions on each leg before marking the set.",
   ],
   plank: [
     "Incline plank",
@@ -33,10 +33,6 @@ const movements = {
   floorPush: [
     "Push-up",
     "Place hands on the floor and keep your body in line while lowering and pressing up. For added load use a secure weighted vest.",
-  ],
-  fullPull: [
-    "Pull-up",
-    "Use a secure bar. Pull up and lower under control. For added load use a secure vest or dip belt.",
   ],
   floorPlank: [
     "Forearm plank",
@@ -53,7 +49,7 @@ const variants: Record<Track, (keyof typeof movements)[]> = {
   slide: ["slide"],
   squat: ["squat", "goblet"],
   push: ["push", "floorPush"],
-  pull: ["pull", "fullPull"],
+  lunge: ["lunge"],
   plank: ["plank", "floorPlank"],
   bridge: ["bridge"],
 };
@@ -70,6 +66,7 @@ export function isFoundation(s: Session) {
 }
 function savedLevel(s: Session, key: Track) {
   const old = legacyLevel(s);
+  if (old && key === "lunge") return 1;
   if (old)
     return key === "slide" || key === "tilt"
       ? 1
@@ -155,39 +152,32 @@ export function routine(key: Track, { level, weight }: Plan[Track]) {
   switch (key) {
     case "tilt":
     case "slide":
-      return [row(key, 1, [5, 7, 9][level - 1])];
+      return [row(key, 1, [6, 8, 10][level - 1])];
     case "squat": {
       const total = step < 3 ? 1 : step === 3 ? 2 : 3;
       const loaded = weight > 0 ? Math.max(0, step - 4) : 0;
       return [
-        row("squat", total - loaded, step === 1 ? 5 : 6),
+        row("squat", total - loaded, step === 1 ? 8 : 10),
         row("goblet", loaded, 6, weight),
       ].filter((r) => r.count);
     }
     case "push":
       return [
         row(
-          step >= 7 ? "floorPush" : "push",
-          step >= 4 ? 2 : 1,
-          step === 1 ? 4 : 5,
+          "floorPush",
+          3,
+          [5, 6, 8, 10, 10][level - 1],
           step === 9 ? weight : 0,
         ),
       ];
-    case "pull":
-      return [
-        row(
-          step >= 8 ? "fullPull" : "pull",
-          step >= 8 ? 2 : 1,
-          step === 1 ? 2 : 3,
-          step === 9 ? weight : 0,
-        ),
-      ];
+    case "lunge":
+      return [row("lunge", 2, [2, 3, 4, 5][level - 1])];
     case "bridge":
       return [
         row(
           "bridge",
           step >= 8 ? 2 : 1,
-          step === 1 ? 5 : 6,
+          step === 1 ? 8 : 10,
           step === 9 ? weight : 0,
         ),
       ];

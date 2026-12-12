@@ -536,3 +536,15 @@ summary {
 .number-input input[aria-invalid="true"] {
   border-color: #f5bc80;
 }
+
+.movement { margin: 8px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.movement svg, .movement img { width: 100%; height: 134px; object-fit: contain; background: #e9ecee; border-radius: 8px; }
+.movement button { min-height: 32px; }
+.movement img { height: 196px; }
+.workout-items label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.workout-items > section { scroll-margin-top: 88px; }

@@ -1,5 +1,6 @@
 import { Foundation } from "./Foundation";
-import { levelOf } from "./conditioning";
+import { Movement } from "./Movement";
+import { initialPlan, isFoundation, foundationSession } from "./conditioning";
 import { formatText } from "./format.ts";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -375,8 +376,19 @@ function App() {
             </div>
             <Foundation
               history={d.sessions}
-              start={(session) =>
-                mutate((x) => (x.draft ? x : { ...x, draft: session }))
+              plan={d.foundation ?? initialPlan(d.sessions)}
+              change={(foundation) => mutate((x) => ({ ...x, foundation }))}
+              start={() =>
+                mutate((x) =>
+                  x.draft
+                    ? x
+                    : {
+                        ...x,
+                        draft: foundationSession(
+                          x.foundation ?? initialPlan(x.sessions),
+                        ),
+                      },
+                )
               }
             />
             <div className="toolbar">
@@ -489,11 +501,13 @@ function App() {
                 </button>
               </div>
             )}
-            {levelOf(draft) ? (
+            {isFoundation(draft) ? (
               <div className="workout-items">
                 {draft.items.map((item) => (
                   <section className="panel" key={item.id}>
                     <h2>{item.exercise.name}</h2>
+                    {item.level && <small>Level {item.level}</small>}
+                    <Movement exercise={item.exercise} />
                     <Help exercise={item.exercise} />
                     {item.sets.map((set, index) => (
                       <label key={index}>
@@ -1264,11 +1278,13 @@ function Help({ exercise }: { exercise: Exercise }) {
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary>{"Instructions"}</summary>
-      {open && e.name.toLowerCase() === "goblet squat" && (
-        <React.Suspense fallback={null}>
-          <GobletSquat />
-        </React.Suspense>
-      )}
+      {open &&
+        !e.id.startsWith("conditioning-") &&
+        e.name.toLowerCase() === "goblet squat" && (
+          <React.Suspense fallback={null}>
+            <GobletSquat />
+          </React.Suspense>
+        )}
       {e.instruction ? (
         <div className="instructions">
           {e.instruction.split("\n").map((line, i) => (

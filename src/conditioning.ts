@@ -1,3 +1,4 @@
+import { tracks, keys, type Plan, type Track } from "./tracks.ts";
 import { uid, type Session, type Exercise } from "./core.ts";
 
 const movements = {
@@ -47,84 +48,157 @@ const movements = {
   ],
 } as const;
 
-export const levelCount = 9;
-export function prescription(
+const variants: Record<Track, (keyof typeof movements)[]> = {
+  tilt: ["tilt"],
+  slide: ["slide"],
+  squat: ["squat", "goblet"],
+  push: ["push", "floorPush"],
+  pull: ["pull", "fullPull"],
+  plank: ["plank", "floorPlank"],
+  bridge: ["bridge"],
+};
+function matches(key: Track, id: string) {
+  return variants[key].some((v) => "conditioning-" + v === id);
+}
+function legacyLevel(s: Session) {
+  return Number(
+    /^foundation-level-([1-9])$/.exec(s.templateId || "")?.[1] || 0,
+  );
+}
+export function isFoundation(s: Session) {
+  return s.templateId === "foundation" || !!legacyLevel(s);
+}
+function savedLevel(s: Session, key: Track) {
+  const old = legacyLevel(s);
+  if (old)
+    return key === "slide" || key === "tilt"
+      ? 1
+      : tracks[key].steps.filter((step) => step <= old).length;
+  return s.items.find((i) => matches(key, i.exercise.id))?.level;
+}
+export function initialPlan(history: Session[]): Plan {
+  const latest = history.filter(isFoundation).at(-1);
+  return Object.fromEntries(
+    keys.map((k) => [
+      k,
+      {
+        level: latest ? savedLevel(latest, k) || 1 : 1,
+        weight: Math.max(
+          0,
+          ...(latest?.items
+            .filter((i) => matches(k, i.exercise.id))
+            .map((i) => i.sets[0]?.weight || 0) || []),
+        ),
+      },
+    ]),
+  ) as Plan;
+}
+export function ready(
+  history: Session[],
+  key: Track,
   level: number,
-  weight = 0,
-  extra = { push: 0, pull: 0, bridge: 0 },
+  now = Date.now(),
 ) {
-  if (!Number.isInteger(level) || level < 1 || level > levelCount)
-    throw Error("Invalid level");
+  const days = new Set<string>();
+  let first = Infinity;
+  for (let n = history.length - 1; n >= 0; n--) {
+    const s = history[n];
+    if (!isFoundation(s)) continue;
+    if (savedLevel(s, key) !== level) break;
+    const rows = s.items.filter((i) => matches(key, i.exercise.id));
+    if (
+      rows.length &&
+      rows.every((i) => i.sets.length && i.sets.every((x) => x.done))
+    ) {
+      days.add(new Date(s.startedAt).toDateString());
+      first = Math.min(first, s.startedAt);
+    }
+  }
+  return (
+    level < tracks[key].steps.length &&
+    days.size >= 2 &&
+    now - first >= 7 * 86400000
+  );
+}
+export function routine(key: Track, { level, weight }: Plan[Track]) {
+  const step = tracks[key].steps[level - 1];
   const row = (
-    key: keyof typeof movements,
+    variant: keyof typeof movements,
     count: number,
     value: number,
     kg = 0,
   ) => {
-    const [name, instruction] = movements[key];
+    const [name, instruction] = movements[variant];
     const exercise: Exercise = {
-      id: "conditioning-" + key,
+      id: "conditioning-" + variant,
       name,
       instruction,
-      unit: key === "plank" || key === "floorPlank" ? "sec" : "reps",
+      unit: key === "plank" ? "sec" : "reps",
     };
-    return { exercise, count, value, weight: kg };
+    return { exercise, count, value, weight: kg, level };
   };
-  const sets = level < 3 ? 1 : 2;
-  const rows = [row("tilt", 1, 5), row("slide", 1, 5)];
-  const total = level >= 4 ? 3 : sets;
-  const loaded = weight > 0 ? Math.min(3, Math.max(0, level - 4)) : 0;
-  if (total > loaded)
-    rows.push(row("squat", total - loaded, level === 1 ? 5 : 6));
-  if (loaded) rows.push(row("goblet", loaded, 6, weight));
-  rows.push(
-    row(
-      level >= 7 ? "floorPush" : "push",
-      level >= 4 ? 2 : 1,
-      level === 1 ? 4 : 5,
-      level >= 9 ? extra.push : 0,
-    ),
-    row(
-      level >= 8 ? "fullPull" : "pull",
-      level >= 8 ? 2 : 1,
-      level === 1 ? 2 : 3,
-      level >= 9 ? extra.pull : 0,
-    ),
-    row(level >= 7 ? "floorPlank" : "plank", 1, level === 1 ? 10 : 12),
-    row(
-      "bridge",
-      level >= 8 ? 2 : 1,
-      level === 1 ? 5 : 6,
-      level >= 9 ? extra.bridge : 0,
-    ),
-  );
-  return rows;
+  switch (key) {
+    case "tilt":
+    case "slide":
+      return [row(key, 1, [5, 7, 9][level - 1])];
+    case "squat": {
+      const total = step < 3 ? 1 : step === 3 ? 2 : 3;
+      const loaded = weight > 0 ? Math.max(0, step - 4) : 0;
+      return [
+        row("squat", total - loaded, step === 1 ? 5 : 6),
+        row("goblet", loaded, 6, weight),
+      ].filter((r) => r.count);
+    }
+    case "push":
+      return [
+        row(
+          step >= 7 ? "floorPush" : "push",
+          step >= 4 ? 2 : 1,
+          step === 1 ? 4 : 5,
+          step === 9 ? weight : 0,
+        ),
+      ];
+    case "pull":
+      return [
+        row(
+          step >= 8 ? "fullPull" : "pull",
+          step >= 8 ? 2 : 1,
+          step === 1 ? 2 : 3,
+          step === 9 ? weight : 0,
+        ),
+      ];
+    case "bridge":
+      return [
+        row(
+          "bridge",
+          step >= 8 ? 2 : 1,
+          step === 1 ? 5 : 6,
+          step === 9 ? weight : 0,
+        ),
+      ];
+    case "plank":
+      return [row(step >= 7 ? "floorPlank" : "plank", 1, step === 1 ? 10 : 12)];
+  }
 }
-export function levelSession(
-  level: number,
-  weight: number,
-  extra = { push: 0, pull: 0, bridge: 0 },
-): Session {
+export function foundationSession(plan: Plan): Session {
   return {
     id: uid(),
-    name: "Foundation · Level " + level,
-    templateId: "foundation-level-" + level,
+    name: "Foundation",
+    templateId: "foundation",
     startedAt: Date.now(),
     endedAt: null,
     note: "",
-    items: prescription(level, weight, extra).map((row) => ({
-      id: uid(),
-      exercise: row.exercise,
-      sets: Array.from({ length: row.count }, () => ({
-        done: false,
-        value: row.value,
-        weight: row.weight,
+    items: keys
+      .flatMap((k) => routine(k, plan[k]))
+      .map((r) => ({
+        id: uid(),
+        exercise: r.exercise,
+        level: r.level,
+        sets: Array.from({ length: r.count }, () => ({
+          weight: r.weight,
+          value: r.value,
+          done: false,
+        })),
       })),
-    })),
   };
-}
-export function levelOf(s: Session) {
-  return Number(
-    /^foundation-level-([1-9])$/.exec(s.templateId || "")?.[1] || 0,
-  );
 }

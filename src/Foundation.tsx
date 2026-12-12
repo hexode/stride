@@ -1,133 +1,92 @@
 import { useState } from "react";
-import {
-  levelCount,
-  levelOf,
-  levelSession,
-  prescription,
-} from "./conditioning";
+import { tracks, keys, type Plan, type Track } from "./tracks";
+import { routine, ready } from "./conditioning";
 import type { Session } from "./core";
-
+import { Movement } from "./Movement";
 export function Foundation({
+  plan,
   history,
+  change,
   start,
 }: {
+  plan: Plan;
   history: Session[];
-  start: (s: Session) => void;
+  change: (p: Plan) => void;
+  start: () => void;
 }) {
-  const sessions = history.filter(levelOf);
-  const latest = sessions.at(-1);
-  const current = latest ? levelOf(latest) : 1;
-  const [level, setLevel] = useState(current);
-  const [kg, setKg] = useState(
-    latest?.items.find((i) => i.exercise.id === "conditioning-goblet")?.sets[0]
-      ?.weight || 0,
-  );
-  const previousLoad = (key: string) =>
-    latest?.items.find((i) => i.exercise.id === "conditioning-" + key)?.sets[0]
-      ?.weight || 0;
-  const [extra, setExtra] = useState(() => ({
-    push: previousLoad("floorPush"),
-    pull: previousLoad("fullPull"),
-    bridge: previousLoad("bridge"),
-  }));
-  const recent = sessions.slice(
-    sessions.map((s) => levelOf(s) !== current).lastIndexOf(true) + 1,
-  );
-  const days = new Set(
-    recent
-      .filter(
-        (s) =>
-          s.items.length &&
-          s.items.every(
-            (i) => i.sets.length && i.sets.every((set) => set.done),
-          ),
-      )
-      .map((s) => new Date(s.startedAt).toDateString()),
-  );
-  const ready =
-    current < levelCount &&
-    days.size >= 2 &&
-    Date.now() - recent[0].startedAt >= 7 * 86400000;
+  const [preview, setPreview] = useState<Track | null>(null);
   return (
     <section className="panel">
-      <h2>Foundation</h2>
-      <label>
-        Level
-        <select
-          value={level}
-          onChange={(e) => setLevel(Number(e.target.value))}
-        >
-          {Array.from({ length: levelCount }, (_, i) => (
-            <option key={i} value={i + 1}>
-              {i + 1}
-            </option>
-          ))}
-        </select>
-      </label>
-      {ready && level === current && (
-        <button onClick={() => setLevel(current + 1)}>
-          Try level {current + 1} if symptoms are at baseline
+      <div className="toolbar">
+        <h2>Foundation</h2>
+        <button className="primary" onClick={start}>
+          Start workout
         </button>
-      )}
-      {level >= 5 && (
-        <label>
-          Squat · kg ({Math.min(level - 4, 3)} of 3 sets)
-          <input
-            type="number"
-            min="0"
-            max="10000"
-            step="any"
-            value={kg}
-            onChange={(e) =>
-              setKg(Math.min(10000, Math.max(0, Number(e.target.value) || 0)))
-            }
-          />
-        </label>
-      )}
-      {level >= 9 &&
-        (
-          [
-            ["push", "Push-up"],
-            ["pull", "Pull-up"],
-            ["bridge", "Glute bridge"],
-          ] as const
-        ).map(([key, name]) => (
-          <label key={key}>
-            {name} · added kg
-            <input
-              type="number"
-              min="0"
-              max="10000"
-              step="any"
-              value={extra[key]}
-              onChange={(e) =>
-                setExtra({
-                  ...extra,
-                  [key]: Math.min(
-                    10000,
-                    Math.max(0, Number(e.target.value) || 0),
-                  ),
-                })
-              }
-            />
-          </label>
-        ))}
-      <ul>
-        {prescription(level, kg, extra).map((r, i) => (
-          <li key={i}>
-            {r.exercise.name} · {r.count} × {r.value}
-            {r.exercise.unit === "sec" ? " s" : ""}
-            {r.exercise.id === "conditioning-slide" ? " / side" : ""}
-            {r.weight > 0 ? " · " + r.weight + " kg" : ""}
-          </li>
-        ))}
-      </ul>
-      <button
-        className="primary"
-        onClick={() => start(levelSession(level, kg, extra))}
-      >
-        Start level {level}
-      </button>
+      </div>
+      {keys.map((k) => {
+        const { level, weight } = plan[k];
+        const rows = routine(k, plan[k]);
+        const step = tracks[k].steps[level - 1];
+        const update = (l: number, w: number) =>
+          change({ ...plan, [k]: { level: l, weight: w } });
+        return (
+          <div
+            key={k}
+            style={{ padding: "10px 0", borderTop: "1px solid #353942" }}
+          >
+            <div className="toolbar">
+              <strong>{tracks[k].name}</strong>
+              <select
+                aria-label={tracks[k].name + " level"}
+                value={level}
+                onChange={(e) => update(Number(e.target.value), weight)}
+              >
+                {tracks[k].steps.map((_, i) => (
+                  <option key={i} value={i + 1}>
+                    Level {i + 1}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {((k === "squat" && step >= 5) || step === 9) && (
+              <label>
+                Added kg
+                <input
+                  type="number"
+                  min="0"
+                  max="10000"
+                  value={weight}
+                  onChange={(e) =>
+                    update(
+                      level,
+                      Math.min(10000, Math.max(0, Number(e.target.value) || 0)),
+                    )
+                  }
+                />
+              </label>
+            )}
+            {rows.map((r) => (
+              <p key={r.exercise.id}>
+                {r.exercise.name} · {r.count} × {r.value}
+                {k === "plank" ? " s" : k === "slide" ? " / side" : ""}
+                {r.weight ? " · " + r.weight + " kg" : ""}
+              </p>
+            ))}
+            <button onClick={() => setPreview(preview === k ? null : k)}>
+              {preview === k ? "Hide movement" : "Show movement"}
+            </button>
+            {preview === k &&
+              rows.map((r) => (
+                <Movement key={r.exercise.id} exercise={r.exercise} />
+              ))}
+            {ready(history, k, level) && (
+              <button onClick={() => update(level + 1, weight)}>
+                Try level {level + 1}
+              </button>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }

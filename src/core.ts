@@ -1,3 +1,4 @@
+import { validPlan, type Plan } from "./tracks.ts";
 export type Unit = "reps" | "sec";
 export type Exercise = {
   id: string;
@@ -15,7 +16,12 @@ export type Item = {
 };
 export type Template = { id: string; name: string; items: Item[] };
 export type SetRecord = { weight: number; value: number; done: boolean };
-export type SessionItem = { id: string; exercise: Exercise; sets: SetRecord[] };
+export type SessionItem = {
+  level?: number;
+  id: string;
+  exercise: Exercise;
+  sets: SetRecord[];
+};
 export type Session = {
   id: string;
   name: string;
@@ -49,6 +55,7 @@ export type Program = {
   rules: Rule[];
 };
 export type Store = {
+  foundation?: Plan;
   version: 2;
   exercises: Exercise[];
   templates: Template[];
@@ -271,6 +278,7 @@ function session(s: any): boolean {
       (i: any) =>
         i &&
         text(i.id) &&
+        (i.level === undefined || integer(i.level, 1, 7)) &&
         exercise(i.exercise) &&
         Array.isArray(i.sets) &&
         i.sets.length <= 100 &&
@@ -289,6 +297,7 @@ export function validStore(d: any): d is Store {
     if (
       !(
         d?.version === 2 &&
+        (d.foundation === undefined || validPlan(d.foundation)) &&
         Array.isArray(d.exercises) &&
         d.exercises.length <= 5000 &&
         d.exercises.every(exercise) &&

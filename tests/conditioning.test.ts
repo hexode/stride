@@ -35,3 +35,41 @@ test("previous program stages map to equivalent local exercise levels", () => {
   assert.equal(p.pull.level, 2);
   assert.equal(p.tilt.level, 1);
 });
+
+import { normalizeBuiltinContent } from "../src/seed.ts";
+test("existing drafts and history keep set data and show the mapped level on each exercise", () => {
+  const original = foundationSession(initialPlan([]));
+  original.name = "Foundation · Level 5";
+  original.templateId = "foundation-level-5";
+  original.items.forEach((i) => delete i.level);
+  original.items[0].sets[0].done = true;
+  const store = {
+    ...newStore(),
+    draft: original,
+    sessions: [
+      {
+        ...structuredClone(original),
+        id: "older",
+        endedAt: original.startedAt,
+      },
+    ],
+  };
+  const result = normalizeBuiltinContent(store);
+  for (const s of [result.draft!, result.sessions[0]]) {
+    assert.equal(s.name, "Foundation");
+    assert.equal(s.templateId, "foundation");
+    assert.equal(
+      s.items.find((i) => i.exercise.id === "conditioning-squat")?.level,
+      5,
+    );
+    assert.equal(
+      s.items.find((i) => i.exercise.id === "conditioning-pull")?.level,
+      2,
+    );
+    assert.deepEqual(
+      s.items.map((i) => i.sets),
+      original.items.map((i) => i.sets),
+    );
+  }
+  assert.deepEqual(normalizeBuiltinContent(result), result);
+});

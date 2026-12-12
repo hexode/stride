@@ -76,6 +76,16 @@ function savedLevel(s: Session, key: Track) {
       : tracks[key].steps.filter((step) => step <= old).length;
   return s.items.find((i) => matches(key, i.exercise.id))?.level;
 }
+export function migrateFoundationSession(session: Session): Session {
+  if (!legacyLevel(session)) return session;
+  const items = session.items.map((item) => {
+    const key = keys.find((key) => matches(key, item.exercise.id));
+    return key
+      ? { ...item, level: item.level ?? savedLevel(session, key) }
+      : item;
+  });
+  return { ...session, name: "Foundation", templateId: "foundation", items };
+}
 export function initialPlan(history: Session[]): Plan {
   const latest = history.filter(isFoundation).at(-1);
   return Object.fromEntries(

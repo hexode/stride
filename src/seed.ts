@@ -1,3 +1,4 @@
+import { migrateFoundationSession } from "./conditioning.ts";
 import { formatText } from "./format.ts";
 import { program, phases } from "./program.ts";
 import { instructions } from "./instructions.ts";
@@ -201,5 +202,7 @@ export function normalizeBuiltinContent(input: Store): Store {
     for (const item of session.items)
       item.exercise = normalizeExercise(item.exercise);
   }
+  result.sessions = result.sessions.map(migrateFoundationSession);
+  if (result.draft) result.draft = migrateFoundationSession(result.draft);
   return result;
 }

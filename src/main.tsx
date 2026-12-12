@@ -831,7 +831,8 @@ function App() {
                     <summary>{"Sets"}</summary>
                     {s.items.map((i) => (
                       <p key={i.id}>
-                        <strong>{i.exercise.name}</strong>
+                        <strong>{i.exercise.name}</strong>{" "}
+                        {i.level && <small>Level {i.level}</small>}
                         <br />
                         {i.sets
                           .filter((x) => x.done)

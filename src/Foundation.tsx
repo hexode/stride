@@ -22,6 +22,14 @@ export function Foundation({
     latest?.items.find((i) => i.exercise.id === "conditioning-goblet")?.sets[0]
       ?.weight || 0,
   );
+  const previousLoad = (key: string) =>
+    latest?.items.find((i) => i.exercise.id === "conditioning-" + key)?.sets[0]
+      ?.weight || 0;
+  const [extra, setExtra] = useState(() => ({
+    push: previousLoad("floorPush"),
+    pull: previousLoad("fullPull"),
+    bridge: previousLoad("bridge"),
+  }));
   const recent = sessions.slice(
     sessions.map((s) => levelOf(s) !== current).lastIndexOf(true) + 1,
   );
@@ -61,9 +69,9 @@ export function Foundation({
           Try level {current + 1} if symptoms are at baseline
         </button>
       )}
-      {level === 5 && (
+      {level >= 5 && (
         <label>
-          Last squat set · kg (0 for bodyweight)
+          Squat · kg ({Math.min(level - 4, 3)} of 3 sets)
           <input
             type="number"
             min="0"
@@ -76,8 +84,36 @@ export function Foundation({
           />
         </label>
       )}
+      {level >= 9 &&
+        (
+          [
+            ["push", "Push-up"],
+            ["pull", "Pull-up"],
+            ["bridge", "Glute bridge"],
+          ] as const
+        ).map(([key, name]) => (
+          <label key={key}>
+            {name} · added kg
+            <input
+              type="number"
+              min="0"
+              max="10000"
+              step="any"
+              value={extra[key]}
+              onChange={(e) =>
+                setExtra({
+                  ...extra,
+                  [key]: Math.min(
+                    10000,
+                    Math.max(0, Number(e.target.value) || 0),
+                  ),
+                })
+              }
+            />
+          </label>
+        ))}
       <ul>
-        {prescription(level, kg).map((r, i) => (
+        {prescription(level, kg, extra).map((r, i) => (
           <li key={i}>
             {r.exercise.name} · {r.count} × {r.value}
             {r.exercise.unit === "sec" ? " s" : ""}
@@ -88,7 +124,7 @@ export function Foundation({
       </ul>
       <button
         className="primary"
-        onClick={() => start(levelSession(level, kg))}
+        onClick={() => start(levelSession(level, kg, extra))}
       >
         Start level {level}
       </button>

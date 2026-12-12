@@ -1,3 +1,5 @@
+import { Foundation } from "./Foundation";
+import { levelOf } from "./conditioning";
 import { formatText } from "./format.ts";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -371,6 +373,12 @@ function App() {
                 {"Empty workout"}
               </button>
             </div>
+            <Foundation
+              history={d.sessions}
+              start={(session) =>
+                mutate((x) => (x.draft ? x : { ...x, draft: session }))
+              }
+            />
             <div className="toolbar">
               <select
                 aria-label={"Select program"}
@@ -481,215 +489,271 @@ function App() {
                 </button>
               </div>
             )}
-            <div className="workout-items">
-              {draft.items.map((i, index) => {
-                const previousSession = [...d.sessions]
-                  .reverse()
-                  .find((s) =>
-                    s.items.some(
-                      (p) =>
-                        p.exercise.id === i.exercise.id &&
-                        p.sets.some((x) => x.done),
-                    ),
-                  );
-                const previous = previousSession
-                  ? {
-                      sets: previousSession.items
-                        .filter((p) => p.exercise.id === i.exercise.id)
-                        .flatMap((p) => p.sets),
-                    }
-                  : undefined;
-                return (
-                  <section className="panel" key={i.id}>
-                    <div className="section-title">
-                      <h2>{i.exercise.name}</h2>
-                      <button
-                        aria-label={formatText(
-                          "Remove exercise {0}",
-                          index + 1,
-                        )}
-                        onClick={() => {
-                          if (
-                            !i.sets.some((s) => s.done) ||
-                            confirm(
-                              "Remove this exercise and its completed sets?",
-                            )
-                          )
+            {levelOf(draft) ? (
+              <div className="workout-items">
+                {draft.items.map((item) => (
+                  <section className="panel" key={item.id}>
+                    <h2>{item.exercise.name}</h2>
+                    <Help exercise={item.exercise} />
+                    {item.sets.map((set, index) => (
+                      <label key={index}>
+                        <input
+                          type="checkbox"
+                          checked={set.done}
+                          onChange={() =>
                             editDraft((s) => ({
                               ...s,
-                              items: s.items.filter((a) => a.id !== i.id),
-                            }));
-                        }}
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                    <Help exercise={i.exercise} />
-                    <p className="previous">
-                      {"Previous result: "}
-                      {previous
-                        ? previous.sets
-                            .filter((x) => x.done)
-                            .map((x) =>
-                              formatText(
-                                "{0} kg × {1}{2}",
-                                x.weight,
-                                x.value,
-                                i.exercise.unit === "sec" ? " sec" : "",
-                              ),
-                            )
-                            .join(" · ")
-                        : "no records"}
-                    </p>
-                    <div className="set-row labels">
-                      <span>{"Set"}</span>
-                      <span>{"Kg"}</span>
-                      <span>{i.exercise.unit === "sec" ? "Sec" : "Reps"}</span>
-                      <span>{"Done"}</span>
-                      <span />
-                    </div>
-                    {i.sets.map((s, si) => (
-                      <div
-                        className={`set-row ${s.done ? "done" : ""}`}
-                        key={si}
-                      >
-                        <span>{si + 1}</span>
-                        <NumberInput
-                          aria={formatText("Weight {0}.{1}", index + 1, si + 1)}
-                          value={s.weight}
-                          min={0}
-                          onValue={(v) =>
-                            editDraft((w) => ({
-                              ...w,
-                              items: w.items.map((a) =>
-                                a.id === i.id
-                                  ? {
-                                      ...a,
-                                      sets: a.sets.map((b, n) =>
-                                        n === si ? { ...b, weight: v } : b,
+                              items: s.items.map((i) =>
+                                i.id !== item.id
+                                  ? i
+                                  : {
+                                      ...i,
+                                      sets: i.sets.map((v, n) =>
+                                        n === index
+                                          ? { ...v, done: !v.done }
+                                          : v,
                                       ),
-                                    }
-                                  : a,
+                                    },
                               ),
                             }))
                           }
-                        />
-                        <NumberInput
-                          aria={`${label(i.exercise)} ${index + 1}.${si + 1}`}
-                          value={s.value}
-                          min={1}
-                          onValue={(v) =>
-                            editDraft((w) => ({
-                              ...w,
-                              items: w.items.map((a) =>
-                                a.id === i.id
-                                  ? {
-                                      ...a,
-                                      sets: a.sets.map((b, n) =>
-                                        n === si ? { ...b, value: v } : b,
-                                      ),
-                                    }
-                                  : a,
-                              ),
-                            }))
-                          }
-                        />
-                        <button
-                          aria-label={formatText(
-                            "Set {0}.{1} completed",
-                            index + 1,
-                            si + 1,
-                          )}
-                          aria-pressed={s.done}
-                          onClick={() =>
-                            mutate((x) => ({
-                              ...x,
-                              restUntil: !s.done
-                                ? Date.now() + 90000
-                                : x.restUntil,
-                              draft: x.draft
-                                ? {
-                                    ...x.draft,
-                                    items: x.draft.items.map((a) =>
+                        />{" "}
+                        Set {index + 1} · {set.value} {item.exercise.unit}
+                        {item.exercise.id === "conditioning-slide"
+                          ? " / side"
+                          : ""}
+                        {set.weight > 0 ? " · " + set.weight + " kg" : ""}
+                      </label>
+                    ))}
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <>
+                <div className="workout-items">
+                  {draft.items.map((i, index) => {
+                    const previousSession = [...d.sessions]
+                      .reverse()
+                      .find((s) =>
+                        s.items.some(
+                          (p) =>
+                            p.exercise.id === i.exercise.id &&
+                            p.sets.some((x) => x.done),
+                        ),
+                      );
+                    const previous = previousSession
+                      ? {
+                          sets: previousSession.items
+                            .filter((p) => p.exercise.id === i.exercise.id)
+                            .flatMap((p) => p.sets),
+                        }
+                      : undefined;
+                    return (
+                      <section className="panel" key={i.id}>
+                        <div className="section-title">
+                          <h2>{i.exercise.name}</h2>
+                          <button
+                            aria-label={formatText(
+                              "Remove exercise {0}",
+                              index + 1,
+                            )}
+                            onClick={() => {
+                              if (
+                                !i.sets.some((s) => s.done) ||
+                                confirm(
+                                  "Remove this exercise and its completed sets?",
+                                )
+                              )
+                                editDraft((s) => ({
+                                  ...s,
+                                  items: s.items.filter((a) => a.id !== i.id),
+                                }));
+                            }}
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </div>
+                        <Help exercise={i.exercise} />
+                        <p className="previous">
+                          {"Previous result: "}
+                          {previous
+                            ? previous.sets
+                                .filter((x) => x.done)
+                                .map((x) =>
+                                  formatText(
+                                    "{0} kg × {1}{2}",
+                                    x.weight,
+                                    x.value,
+                                    i.exercise.unit === "sec" ? " sec" : "",
+                                  ),
+                                )
+                                .join(" · ")
+                            : "no records"}
+                        </p>
+                        <div className="set-row labels">
+                          <span>{"Set"}</span>
+                          <span>{"Kg"}</span>
+                          <span>
+                            {i.exercise.unit === "sec" ? "Sec" : "Reps"}
+                          </span>
+                          <span>{"Done"}</span>
+                          <span />
+                        </div>
+                        {i.sets.map((s, si) => (
+                          <div
+                            className={`set-row ${s.done ? "done" : ""}`}
+                            key={si}
+                          >
+                            <span>{si + 1}</span>
+                            <NumberInput
+                              aria={formatText(
+                                "Weight {0}.{1}",
+                                index + 1,
+                                si + 1,
+                              )}
+                              value={s.weight}
+                              min={0}
+                              onValue={(v) =>
+                                editDraft((w) => ({
+                                  ...w,
+                                  items: w.items.map((a) =>
+                                    a.id === i.id
+                                      ? {
+                                          ...a,
+                                          sets: a.sets.map((b, n) =>
+                                            n === si ? { ...b, weight: v } : b,
+                                          ),
+                                        }
+                                      : a,
+                                  ),
+                                }))
+                              }
+                            />
+                            <NumberInput
+                              aria={`${label(i.exercise)} ${index + 1}.${si + 1}`}
+                              value={s.value}
+                              min={1}
+                              onValue={(v) =>
+                                editDraft((w) => ({
+                                  ...w,
+                                  items: w.items.map((a) =>
+                                    a.id === i.id
+                                      ? {
+                                          ...a,
+                                          sets: a.sets.map((b, n) =>
+                                            n === si ? { ...b, value: v } : b,
+                                          ),
+                                        }
+                                      : a,
+                                  ),
+                                }))
+                              }
+                            />
+                            <button
+                              aria-label={formatText(
+                                "Set {0}.{1} completed",
+                                index + 1,
+                                si + 1,
+                              )}
+                              aria-pressed={s.done}
+                              onClick={() =>
+                                mutate((x) => ({
+                                  ...x,
+                                  restUntil: !s.done
+                                    ? Date.now() + 90000
+                                    : x.restUntil,
+                                  draft: x.draft
+                                    ? {
+                                        ...x.draft,
+                                        items: x.draft.items.map((a) =>
+                                          a.id === i.id
+                                            ? {
+                                                ...a,
+                                                sets: a.sets.map((b, n) =>
+                                                  n === si
+                                                    ? { ...b, done: !b.done }
+                                                    : b,
+                                                ),
+                                              }
+                                            : a,
+                                        ),
+                                      }
+                                    : null,
+                                }))
+                              }
+                            >
+                              <Check size={20} />
+                            </button>
+                            <button
+                              aria-label={formatText(
+                                "Remove set {0}.{1}",
+                                index + 1,
+                                si + 1,
+                              )}
+                              onClick={() => {
+                                if (
+                                  !s.done ||
+                                  confirm("Remove the completed set?")
+                                )
+                                  editDraft((w) => ({
+                                    ...w,
+                                    items: w.items.map((a) =>
                                       a.id === i.id
                                         ? {
                                             ...a,
-                                            sets: a.sets.map((b, n) =>
-                                              n === si
-                                                ? { ...b, done: !b.done }
-                                                : b,
+                                            sets: a.sets.filter(
+                                              (_, n) => n !== si,
                                             ),
                                           }
                                         : a,
                                     ),
-                                  }
-                                : null,
+                                  }));
+                              }}
+                            >
+                              <X size={15} />
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          className="subtle full"
+                          disabled={i.sets.length >= 100}
+                          onClick={() =>
+                            editDraft((w) => ({
+                              ...w,
+                              items: w.items.map((a) =>
+                                a.id === i.id
+                                  ? {
+                                      ...a,
+                                      sets: [
+                                        ...a.sets,
+                                        {
+                                          weight: a.sets.at(-1)?.weight || 0,
+                                          value:
+                                            a.sets.at(-1)?.value ||
+                                            (i.exercise.unit === "sec"
+                                              ? 30
+                                              : 8),
+                                          done: false,
+                                        },
+                                      ],
+                                    }
+                                  : a,
+                              ),
                             }))
                           }
                         >
-                          <Check size={20} />
+                          {"Add set"}
                         </button>
-                        <button
-                          aria-label={formatText(
-                            "Remove set {0}.{1}",
-                            index + 1,
-                            si + 1,
-                          )}
-                          onClick={() => {
-                            if (!s.done || confirm("Remove the completed set?"))
-                              editDraft((w) => ({
-                                ...w,
-                                items: w.items.map((a) =>
-                                  a.id === i.id
-                                    ? {
-                                        ...a,
-                                        sets: a.sets.filter((_, n) => n !== si),
-                                      }
-                                    : a,
-                                ),
-                              }));
-                          }}
-                        >
-                          <X size={15} />
-                        </button>
-                      </div>
-                    ))}
-                    <button
-                      className="subtle full"
-                      disabled={i.sets.length >= 100}
-                      onClick={() =>
-                        editDraft((w) => ({
-                          ...w,
-                          items: w.items.map((a) =>
-                            a.id === i.id
-                              ? {
-                                  ...a,
-                                  sets: [
-                                    ...a.sets,
-                                    {
-                                      weight: a.sets.at(-1)?.weight || 0,
-                                      value:
-                                        a.sets.at(-1)?.value ||
-                                        (i.exercise.unit === "sec" ? 30 : 8),
-                                      done: false,
-                                    },
-                                  ],
-                                }
-                              : a,
-                          ),
-                        }))
-                      }
-                    >
-                      {"Add set"}
-                    </button>
-                  </section>
-                );
-              })}
-            </div>
-            <button className="subtle full" onClick={() => setPicker(true)}>
-              <Plus size={18} />
-              {"Add exercise"}
-            </button>
+                      </section>
+                    );
+                  })}
+                </div>
+                <button className="subtle full" onClick={() => setPicker(true)}>
+                  <Plus size={18} />
+                  {"Add exercise"}
+                </button>
+              </>
+            )}
             <label>
               {"Notes"}
               <textarea

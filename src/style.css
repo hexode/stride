@@ -548,3 +548,34 @@ summary {
   min-height: 40px;
 }
 .workout-items > section { scroll-margin-top: 88px; }
+
+:root { --accent:#88ddc4; --line:#343e44; --surface:#1a2126; background:#101619; color:#f0f3f1; }
+.panel,.session-bar {background:var(--surface);border-color:var(--line);border-radius:14px}
+.primary,.session-bar .primary {background:var(--accent);color:#102820;font-weight:650}
+button.primary:hover:not(:disabled){background:#a3efd9;color:#102820}
+nav .selected,.mobile-nav .selected {color:var(--accent);background:#203630}
+main{max-width:1100px}
+.foundation-plan,.active-workout,.notes-drawer{max-width:720px}
+.foundation-plan header,.exercise-title,.exercise-jump,.set-target,.exercise-foot,.plan-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.foundation-plan header{padding-bottom:14px}.foundation-plan header h2{margin:2px 0;font-size:26px}
+.plan-row{border-top:1px solid var(--line)}.plan-toggle{width:100%;padding:12px 0;text-align:left}.plan-toggle span,.exercise-jump span{color:#b2c2bf;font-size:14px}
+.plan-edit{padding:8px 0 14px}.plan-edit .movement{max-width:380px}
+.templates-drawer,.notes-drawer{margin:16px 0}.templates-drawer>summary,.notes-drawer>summary{padding:12px 0;color:#b5c4c0;cursor:pointer}.templates-drawer[open]>summary{margin-bottom:12px}
+.active-workout{margin:12px 0;padding:18px}.exercise-jump{margin-bottom:14px}.exercise-jump select{font-size:14px;max-width:58%;border:0}
+.exercise-title{flex-wrap:wrap;gap:6px}.exercise-title h2{font-size:24px;margin:0;letter-spacing:-.035em}
+.level-control{display:inline-flex;align-items:center;background:#243039;border:1px solid var(--line);border-radius:8px}
+.level-control button{width:44px;padding:0;font-size:21px;color:var(--accent)}.level-control select{padding:0 2px;appearance:none;text-align:center;background:transparent;border:none;font-weight:650}
+.level-control select option{background:#222a35}
+.movement{position:relative;display:block;margin:14px 0}.movement video,.movement img{display:block;width:100%;height:clamp(130px,25vh,240px);border-radius:10px}
+.movement>button,.movement>small:first-of-type:not(:last-child){position:absolute;bottom:4px;right:5px;background:#192529e8;color:white;border-radius:8px;min-width:48px;min-height:40px}
+.movement>small:last-child{font-size:10px;position:absolute;left:5px;bottom:5px;background:#182027e8;padding:2px 4px;border-radius:4px}
+.set-target{margin:14px 0}.set-target strong{display:block;font-size:26px;letter-spacing:-.025em}.set-target label{margin:0}.set-target input{width:78px}
+.log-set{width:100%;min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px}
+.exercise-foot{margin-top:6px;color:#b5c4c0;align-items:flex-start}.exercise-foot summary,.exercise-foot button{cursor:pointer;padding:10px 0;min-height:44px}.exercise-foot button{display:flex;align-items:center;gap:5px}
+.session-bar{max-width:720px}.history .panel,.library .panel{background:var(--surface)}.history details>summary{cursor:pointer;padding:8px 0}
+@media(max-width:480px){.active-workout{padding:13px}.exercise-title h2{font-size:22px}.exercise-jump{margin-bottom:8px}.mobile-nav{background:#172025}}
+@media(max-height:690px) and (max-width:800px){
+  .active-workout .movement video,.active-workout .movement img{height:clamp(100px,21vh,145px)}
+  .active-workout .movement,.set-target{margin:8px 0}
+  .active-workout .exercise-jump{margin-bottom:4px}
+}

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { tracks, keys, type Plan, type Track } from "./tracks";
 import { routine, ready } from "./conditioning";
-import type { Session } from "./core";
+import { LevelControl } from "./LevelControl";
 import { Movement } from "./Movement";
+import type { Session } from "./core";
 export function Foundation({
   plan,
   history,
@@ -14,75 +15,81 @@ export function Foundation({
   change: (p: Plan) => void;
   start: () => void;
 }) {
-  const [preview, setPreview] = useState<Track | null>(null);
+  const [open, setOpen] = useState<Track | null>(null);
   return (
-    <section className="panel">
-      <div className="toolbar">
-        <h2>Foundation</h2>
+    <section className="panel foundation-plan">
+      <header>
+        <div>
+          <h2>Foundation</h2>
+        </div>
         <button className="primary" onClick={start}>
           Start workout
         </button>
-      </div>
+      </header>
       {keys.map((k) => {
-        const { level, weight } = plan[k];
-        const rows = routine(k, plan[k]);
-        const step = tracks[k].steps[level - 1];
-        const update = (l: number, w: number) =>
-          change({ ...plan, [k]: { level: l, weight: w } });
+        const setting = plan[k],
+          rows = routine(k, setting),
+          step = tracks[k].steps[setting.level - 1];
+        const adjust = (level: number, weight: number) =>
+          change({ ...plan, [k]: { level, weight } });
         return (
-          <div
-            key={k}
-            style={{ padding: "10px 0", borderTop: "1px solid #353942" }}
-          >
-            <div className="toolbar">
+          <div className="plan-row" key={k}>
+            <button
+              className="plan-toggle"
+              onClick={() => setOpen(open === k ? null : k)}
+              aria-expanded={open === k}
+            >
               <strong>{tracks[k].name}</strong>
-              <select
-                aria-label={tracks[k].name + " level"}
-                value={level}
-                onChange={(e) => update(Number(e.target.value), weight)}
-              >
-                {tracks[k].steps.map((_, i) => (
-                  <option key={i} value={i + 1}>
-                    Level {i + 1}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {((k === "squat" && step >= 5) || step === 9) && (
-              <label>
-                Added kg
-                <input
-                  type="number"
-                  min="0"
-                  max="10000"
-                  value={weight}
-                  onChange={(e) =>
-                    update(
-                      level,
-                      Math.min(10000, Math.max(0, Number(e.target.value) || 0)),
-                    )
-                  }
-                />
-              </label>
-            )}
-            {rows.map((r) => (
-              <p key={r.exercise.id}>
-                {r.exercise.name} · {r.count} × {r.value}
-                {k === "plank" ? " s" : k === "slide" ? " / side" : ""}
-                {r.weight ? " · " + r.weight + " kg" : ""}
-              </p>
-            ))}
-            <button onClick={() => setPreview(preview === k ? null : k)}>
-              {preview === k ? "Hide movement" : "Show movement"}
+              <span>
+                Level {setting.level}　{open === k ? "−" : "›"}
+              </span>
             </button>
-            {preview === k &&
-              rows.map((r) => (
-                <Movement key={r.exercise.id} exercise={r.exercise} />
-              ))}
-            {ready(history, k, level) && (
-              <button onClick={() => update(level + 1, weight)}>
-                Try level {level + 1}
-              </button>
+            {open === k && (
+              <div className="plan-edit">
+                <LevelControl
+                  track={k}
+                  level={setting.level}
+                  change={(n) => adjust(n, setting.weight)}
+                />
+                {((k === "squat" && step >= 5) || step === 9) && (
+                  <label>
+                    Added kg
+                    <input
+                      type="number"
+                      min={0}
+                      max={10000}
+                      value={setting.weight || ""}
+                      placeholder="0"
+                      onChange={(e) =>
+                        adjust(
+                          setting.level,
+                          Math.min(
+                            10000,
+                            Math.max(0, Number(e.target.value) || 0),
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+                )}
+                {rows.map((r) => (
+                  <div key={r.exercise.id}>
+                    <p>
+                      {r.exercise.name} · {r.count} × {r.value}{" "}
+                      {r.exercise.unit}
+                      {k === "slide" ? " / side" : ""}
+                    </p>
+                    <Movement exercise={r.exercise} />
+                  </div>
+                ))}
+                {ready(history, k, setting.level) && (
+                  <button
+                    onClick={() => adjust(setting.level + 1, setting.weight)}
+                  >
+                    Try level {setting.level + 1}
+                  </button>
+                )}
+              </div>
             )}
           </div>
         );

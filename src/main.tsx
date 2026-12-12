@@ -1,8 +1,23 @@
-import { Foundation } from "./Foundation";
 import { Movement } from "./Movement";
+import { foundationCatalog } from "./conditioning";
+import {
+  NumberInput,
+  Modal,
+  ExerciseForm,
+  ProgramForm,
+  RuleForm,
+} from "./WorkoutForms";
+import { SettingsScreen } from "./SettingsScreen";
+const ProgressScreen = React.lazy(() =>
+  import("./ProgressScreen").then((m) => ({ default: m.ProgressScreen })),
+);
+import { HistoryScreen } from "./HistoryScreen";
+import { metrics } from "./labels";
+import { Foundation } from "./Foundation";
+import { ActiveWorkout } from "./ActiveWorkout";
 import { initialPlan, isFoundation, foundationSession } from "./conditioning";
 import { formatText } from "./format.ts";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { get, set } from "idb-keyval";
 import {
@@ -16,15 +31,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from "recharts";
+
 import { useRegisterSW } from "virtual:pwa-register/react";
 import {
   uid,
@@ -50,32 +57,23 @@ import { validBackup } from "./logic.mjs";
 import "./style.css";
 import { SaveQueue } from "./persistence";
 import { restoreBackup } from "./backup";
-const formatDate = (n: number) =>
-  new Date(n).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const metrics: Record<Metric, string> = {
-  sets: "Sets",
-  reps: "Repetitions",
-  seconds: "Seconds",
-  volume: "Volume, kg × reps",
-};
 const builtinHelp = new Map(seed().exercises.map((e) => [e.id, e]));
 const label = (e: Exercise) => (e.unit === "sec" ? "Seconds" : "Repetitions");
 function App() {
   const [data, rawPut] = useState<Store | null>(null),
     [tab, setTab] = useState("Workout"),
     [error, setError] = useState(""),
-    [saved, setSaved] = useState(false),
+    [savedData, setSavedData] = useState<Store | null>(null),
     [busy, setBusy] = useState(false),
     [now, clock] = useState(Date.now());
+  const saved = data !== null && data === savedData;
   const [picker, setPicker] = useState(false),
     [editing, setEditing] = useState<Template | null>(null),
     [programs, setPrograms] = useState(false),
     [ruleEditor, setRuleEditor] = useState<Program | null>(null),
     [ending, setEnding] = useState(false),
     [exerciseForm, setExerciseForm] = useState(false),
-    [search, setSearch] = useState(""),
-    [selectedExercise, selectExercise] = useState(""),
-    [metric, setMetric] = useState<Metric>("volume");
+    [search, setSearch] = useState("");
   const queue = useRef(new SaveQueue((value) => set("stride-v2", value)));
   const [blocked, setBlocked] = useState(false);
   function put(value: Store | ((s: Store | null) => Store | null)) {
@@ -148,13 +146,12 @@ function App() {
       release?.();
     };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!data) return;
-    setSaved(false);
     queue.current
       .save(data)
       .then((latest) => {
-        if (latest) setSaved(true);
+        if (latest) setSavedData(data);
       })
       .catch(() =>
         setError("Save failed. Keep the app open and export a backup."),
@@ -305,23 +302,6 @@ function App() {
           ?.templateIds.includes(t.id),
       )
     : d.templates;
-  const selected = d.exercises.find((e) => e.id === selectedExercise);
-  const effectiveMetric =
-    selected?.unit === "sec" && metric !== "sets"
-      ? "seconds"
-      : selected?.unit === "reps" && metric === "seconds"
-        ? "reps"
-        : metric;
-  const points = d.sessions
-    .filter((s) =>
-      s.items.some(
-        (i) => i.exercise.id === selectedExercise && i.sets.some((x) => x.done),
-      ),
-    )
-    .map((s) => ({
-      date: formatDate(s.endedAt!),
-      value: measure(s, effectiveMetric, selectedExercise),
-    }));
   return (
     <div className="shell">
       <aside>
@@ -369,7 +349,7 @@ function App() {
           <>
             <div className="toolbar">
               <h1>{"Workout"}</h1>
-              <button className="primary" onClick={() => start()}>
+              <button className="subtle" onClick={() => start()}>
                 <Plus size={18} />
                 {"Empty workout"}
               </button>
@@ -384,6 +364,7 @@ function App() {
                     ? x
                     : {
                         ...x,
+                        foundation: x.foundation ?? initialPlan(x.sessions),
                         draft: foundationSession(
                           x.foundation ?? initialPlan(x.sessions),
                         ),
@@ -391,89 +372,95 @@ function App() {
                 )
               }
             />
-            <div className="toolbar">
-              <select
-                aria-label={"Select program"}
-                value={d.activeProgramId || ""}
-                onChange={(e) =>
-                  mutate((x) => ({
-                    ...x,
-                    activeProgramId: e.target.value || null,
-                  }))
-                }
-              >
-                <option value="">{"All templates"}</option>
-                {d.programs.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <button className="subtle" onClick={() => setPrograms(true)}>
-                {"Programs and progression"}
-              </button>
-            </div>
-            {d.programs
-              .filter((p) => !d.activeProgramId || p.id === d.activeProgramId)
-              .flatMap((p) =>
-                p.rules
-                  .filter((r) => r.unlockedAt && !r.appliedAt)
-                  .map((r) => (
-                    <div className="notice" key={r.id}>
-                      <span>
-                        {"Replacement available: "}
-                        {d.exercises.find((e) => e.id === r.toExerciseId)?.name}
-                      </span>
-                      <button onClick={() => setPrograms(true)}>
-                        {"View"}
+            <details className="templates-drawer">
+              <summary>Workout templates</summary>{" "}
+              <div className="toolbar">
+                <select
+                  aria-label={"Select program"}
+                  value={d.activeProgramId || ""}
+                  onChange={(e) =>
+                    mutate((x) => ({
+                      ...x,
+                      activeProgramId: e.target.value || null,
+                    }))
+                  }
+                >
+                  <option value="">{"All templates"}</option>
+                  {d.programs.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                <button className="subtle" onClick={() => setPrograms(true)}>
+                  {"Programs and progression"}
+                </button>
+              </div>
+              {d.programs
+                .filter((p) => !d.activeProgramId || p.id === d.activeProgramId)
+                .flatMap((p) =>
+                  p.rules
+                    .filter((r) => r.unlockedAt && !r.appliedAt)
+                    .map((r) => (
+                      <div className="notice" key={r.id}>
+                        <span>
+                          {"Replacement available: "}
+                          {
+                            d.exercises.find((e) => e.id === r.toExerciseId)
+                              ?.name
+                          }
+                        </span>
+                        <button onClick={() => setPrograms(true)}>
+                          {"View"}
+                        </button>
+                      </div>
+                    )),
+                )}
+              <div className="section-title">
+                <h2>{"Templates"}</h2>
+                <button
+                  onClick={() => setEditing({ id: uid(), name: "", items: [] })}
+                >
+                  <Plus size={18} />
+                  {"Create"}
+                </button>
+              </div>
+              <div className="template-grid">
+                {visible.map((t) => (
+                  <section className="panel" key={t.id}>
+                    <h2>{t.name}</h2>
+                    <p className="muted">
+                      {t.items.length}
+                      {" exercises · "}
+                      {t.items.reduce((n, i) => n + i.sets, 0)}
+                      {" sets"}
+                    </p>
+                    <ul className="template-exercises">
+                      {t.items.map((i) => (
+                        <li key={i.id}>
+                          {d.exercises.find((e) => e.id === i.exerciseId)?.name}
+                          <small>
+                            {i.sets} × {i.target}
+                          </small>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="actions">
+                      <button className="primary" onClick={() => start(t)}>
+                        {"Start"}
+                      </button>
+                      <button
+                        className="subtle"
+                        onClick={() => setEditing(structuredClone(t))}
+                      >
+                        {"Edit"}
                       </button>
                     </div>
-                  )),
-              )}
-            <div className="section-title">
-              <h2>{"Templates"}</h2>
-              <button
-                onClick={() => setEditing({ id: uid(), name: "", items: [] })}
-              >
-                <Plus size={18} />
-                {"Create"}
-              </button>
-            </div>
-            <div className="template-grid">
-              {visible.map((t) => (
-                <section className="panel" key={t.id}>
-                  <h2>{t.name}</h2>
-                  <p className="muted">
-                    {t.items.length}
-                    {" exercises · "}
-                    {t.items.reduce((n, i) => n + i.sets, 0)}
-                    {" sets"}
-                  </p>
-                  <ul className="template-exercises">
-                    {t.items.map((i) => (
-                      <li key={i.id}>
-                        {d.exercises.find((e) => e.id === i.exerciseId)?.name}
-                        <small>
-                          {i.sets} × {i.target}
-                        </small>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="actions">
-                    <button className="primary" onClick={() => start(t)}>
-                      {"Start"}
-                    </button>
-                    <button
-                      className="subtle"
-                      onClick={() => setEditing(structuredClone(t))}
-                    >
-                      {"Edit"}
-                    </button>
-                  </div>
-                </section>
-              ))}
-            </div>
-            {!visible.length && <p className="muted">{"No templates."}</p>}
+                  </section>
+                ))}
+              </div>
+              {!visible.length && <p className="muted">{"No templates."}</p>}
+            </details>
           </>
         )}
         {tab === "Workout" && draft && (
@@ -487,7 +474,11 @@ function App() {
                   {completed(draft)} · {saved ? "saved" : "saving…"}
                 </span>
               </div>
-              <button className="primary" onClick={() => setEnding(true)}>
+              <button
+                className="subtle"
+                disabled={busy}
+                onClick={() => setEnding(true)}
+              >
                 {"Finish"}
               </button>
             </div>
@@ -502,46 +493,19 @@ function App() {
               </div>
             )}
             {isFoundation(draft) ? (
-              <div className="workout-items">
-                {draft.items.map((item) => (
-                  <section className="panel" key={item.id}>
-                    <h2>{item.exercise.name}</h2>
-                    {item.level && <small>Level {item.level}</small>}
-                    <Movement exercise={item.exercise} />
-                    <Help exercise={item.exercise} />
-                    {item.sets.map((set, index) => (
-                      <label key={index}>
-                        <input
-                          type="checkbox"
-                          checked={set.done}
-                          onChange={() =>
-                            editDraft((s) => ({
-                              ...s,
-                              items: s.items.map((i) =>
-                                i.id !== item.id
-                                  ? i
-                                  : {
-                                      ...i,
-                                      sets: i.sets.map((v, n) =>
-                                        n === index
-                                          ? { ...v, done: !v.done }
-                                          : v,
-                                      ),
-                                    },
-                              ),
-                            }))
-                          }
-                        />{" "}
-                        Set {index + 1} · {set.value} {item.exercise.unit}
-                        {item.exercise.id === "conditioning-slide"
-                          ? " / side"
-                          : ""}
-                        {set.weight > 0 ? " · " + set.weight + " kg" : ""}
-                      </label>
-                    ))}
-                  </section>
-                ))}
-              </div>
+              <ActiveWorkout
+                key={draft.id}
+                session={draft}
+                plan={d.foundation ?? initialPlan([draft])}
+                finish={finish}
+                update={(next, foundation) =>
+                  mutate((x) =>
+                    x.draft?.id === next.id
+                      ? { ...x, draft: next, foundation }
+                      : x,
+                  )
+                }
+              />
             ) : (
               <>
                 <div className="workout-items">
@@ -768,16 +732,19 @@ function App() {
                 </button>
               </>
             )}
-            <label>
-              {"Notes"}
-              <textarea
-                maxLength={10000}
-                value={draft.note}
-                onChange={(e) =>
-                  editDraft((s) => ({ ...s, note: e.target.value }))
-                }
-              />
-            </label>
+            <details className="notes-drawer">
+              <summary>Workout notes</summary>{" "}
+              <label>
+                {"Notes"}
+                <textarea
+                  maxLength={10000}
+                  value={draft.note}
+                  onChange={(e) =>
+                    editDraft((s) => ({ ...s, note: e.target.value }))
+                  }
+                />
+              </label>
+            </details>
           </>
         )}
         {tab === "Exercises" && (
@@ -795,7 +762,16 @@ function App() {
               onChange={(e) => setSearch(e.target.value)}
             />
             <div className="library">
-              {d.exercises
+              {[
+                ...foundationCatalog,
+                ...d.exercises.filter(
+                  (e) =>
+                    !e.id.startsWith("builtin:") ||
+                    !foundationCatalog.some(
+                      (f) => f.name.toLowerCase() === e.name.toLowerCase(),
+                    ),
+                ),
+              ]
                 .filter((e) =>
                   e.name.toLowerCase().includes(search.toLowerCase()),
                 )
@@ -809,157 +785,14 @@ function App() {
             </div>
           </>
         )}
-        {tab === "History" && (
-          <>
-            <h1>{"History"}</h1>
-            {!d.sessions.length && (
-              <p className="muted">{"No completed workouts."}</p>
-            )}
-            <div className="history">
-              {[...d.sessions].reverse().map((s) => (
-                <section className="panel" key={s.id}>
-                  <div className="section-title">
-                    <h2>{s.name}</h2>
-                    <small>{formatDate(s.endedAt!)}</small>
-                  </div>
-                  <p className="muted">
-                    {Math.round((s.endedAt! - s.startedAt) / 60000)}
-                    {" min · sets: "}
-                    {completed(s)}
-                  </p>
-                  <details>
-                    <summary>{"Sets"}</summary>
-                    {s.items.map((i) => (
-                      <p key={i.id}>
-                        <strong>{i.exercise.name}</strong>{" "}
-                        {i.level && <small>Level {i.level}</small>}
-                        <br />
-                        {i.sets
-                          .filter((x) => x.done)
-                          .map((x) =>
-                            formatText(
-                              "{0} kg × {1}{2}",
-                              x.weight,
-                              x.value,
-                              i.exercise.unit === "sec" ? " sec" : "",
-                            ),
-                          )
-                          .join(" · ") || "Not completed"}
-                      </p>
-                    ))}
-                  </details>
-                  {s.note && <p className="note">{s.note}</p>}
-                </section>
-              ))}
-            </div>
-          </>
-        )}
+        {tab === "History" && <HistoryScreen d={d} />}
         {tab === "Progress" && (
-          <>
-            <h1>{"Progress"}</h1>
-            <div className="toolbar">
-              <select
-                aria-label={"Chart exercise"}
-                value={selectedExercise}
-                onChange={(e) => selectExercise(e.target.value)}
-              >
-                <option value="">{"Select an exercise"}</option>
-                {d.exercises.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label={"Metric"}
-                value={effectiveMetric}
-                onChange={(e) => setMetric(e.target.value as Metric)}
-              >
-                {(selected?.unit === "sec"
-                  ? ["sets", "seconds"]
-                  : ["sets", "reps", "volume"]
-                ).map((m) => (
-                  <option value={m} key={m}>
-                    {metrics[m as Metric]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <section className="panel">
-              {!points.length ? (
-                <p className="muted">
-                  {selectedExercise
-                    ? "No completed sets for this exercise."
-                    : "Select an exercise to view its chart."}
-                </p>
-              ) : (
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={points}>
-                    <CartesianGrid stroke="#303745" vertical={false} />
-                    <XAxis dataKey="date" stroke="#9aabc3" />
-                    <YAxis stroke="#9aabc3" />
-                    <Tooltip
-                      contentStyle={{
-                        background: "#202630",
-                        border: "1px solid #445",
-                      }}
-                    />
-                    <Line
-                      dataKey="value"
-                      name={metrics[effectiveMetric]}
-                      stroke="#6aa6ff"
-                      strokeWidth={2}
-                      dot
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              )}
-              <p className="hint">
-                {
-                  "Only completed sets count. Enter the combined weight of two kettlebells. Timed exercises are measured in seconds."
-                }
-              </p>
-            </section>
-          </>
+          <React.Suspense fallback={<p>Loading chart…</p>}>
+            <ProgressScreen d={d} />
+          </React.Suspense>
         )}
         {tab === "Settings" && (
-          <>
-            <h1>{"Settings"}</h1>
-            <section className="panel">
-              <h2>{"Backups"}</h2>
-              <p className="muted">
-                {
-                  "Data is stored on this device. There is no automatic synchronization."
-                }
-              </p>
-              <button className="primary" onClick={download}>
-                {"Export JSON"}
-              </button>
-              <label className="import">
-                {"Import JSON"}
-                <input
-                  type="file"
-                  accept=".json,application/json"
-                  onChange={(e) => {
-                    restore(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              <p className="hint">
-                {"Last export: "}
-                {d.backupAt ? formatDate(d.backupAt) : "not created yet"}
-              </p>
-            </section>
-            <section className="panel">
-              <h2>{"Installation"}</h2>
-              <p>
-                {
-                  "On iPhone: Safari → Share → Add to Home Screen. The app is available offline after the first load."
-                }
-              </p>
-            </section>
-          </>
+          <SettingsScreen d={d} download={download} restore={restore} />
         )}
       </main>
       <div className="mobile-nav">
@@ -1279,6 +1112,7 @@ function Help({ exercise }: { exercise: Exercise }) {
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary>{"Instructions"}</summary>
+      {open && e.id.startsWith("conditioning-") && <Movement exercise={e} />}
       {open &&
         !e.id.startsWith("conditioning-") &&
         e.name.toLowerCase() === "goblet squat" && (
@@ -1305,355 +1139,6 @@ function Help({ exercise }: { exercise: Exercise }) {
         </a>
       )}
     </details>
-  );
-}
-function NumberInput({
-  value,
-  onValue,
-  min = 0,
-  max = 10000,
-  aria,
-  integer = false,
-}: {
-  value: number;
-  onValue: (n: number) => void;
-  min?: number;
-  max?: number;
-  aria?: string;
-  integer?: boolean;
-}) {
-  const [raw, setRaw] = useState(String(value)),
-    [warning, setWarning] = useState("");
-  useEffect(() => setRaw(String(value)), [value]);
-  const valid = (s: string) =>
-    s !== "" &&
-    Number.isFinite(Number(s)) &&
-    Number(s) >= min &&
-    Number(s) <= max &&
-    (!integer || Number.isInteger(Number(s)));
-  return (
-    <span className="number-input">
-      <input
-        type="number"
-        inputMode={integer ? "numeric" : "decimal"}
-        aria-label={aria}
-        aria-invalid={!valid(raw)}
-        value={raw}
-        min={min}
-        max={max}
-        step={integer ? 1 : "any"}
-        onChange={(e) => {
-          setWarning("");
-          setRaw(e.target.value);
-          if (valid(e.target.value)) onValue(Number(e.target.value));
-        }}
-        onBlur={() => {
-          if (!valid(raw)) {
-            setWarning(
-              formatText(
-                "Kept {0}. Allowed: {1}–{2}{3}.",
-                value,
-                min,
-                max,
-                integer ? ", whole numbers only" : "",
-              ),
-            );
-            setRaw(String(value));
-          }
-        }}
-      />
-      {warning && <small role="status">{warning}</small>}
-    </span>
-  );
-}
-function Modal({
-  title,
-  close,
-  children,
-}: {
-  title: string;
-  close: () => void;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    ref.current?.showModal();
-    return () => ref.current?.close();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-      className="modal"
-    >
-      <div className="toolbar">
-        <h2>{title}</h2>
-        <button aria-label={"Close dialog"} onClick={close}>
-          <X />
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
-function ExerciseForm({
-  close,
-  save,
-}: {
-  close: () => void;
-  save: (e: Exercise) => void;
-}) {
-  const [name, N] = useState(""),
-    [unit, U] = useState<"reps" | "sec">("reps"),
-    [instruction, I] = useState("");
-  return (
-    <Modal title={"New exercise"} close={close}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (name.trim())
-            save({ id: uid(), name: name.trim(), unit, instruction });
-        }}
-      >
-        <label>
-          {"Name"}
-          <input
-            required
-            maxLength={200}
-            value={name}
-            onChange={(e) => N(e.target.value)}
-          />
-        </label>
-        <label>
-          {"Measurement"}
-          <select
-            value={unit}
-            onChange={(e) => U(e.target.value as "reps" | "sec")}
-          >
-            <option value="reps">{"Weight and repetitions"}</option>
-            <option value="sec">{"Weight and seconds"}</option>
-          </select>
-        </label>
-        <label>
-          {"Instructions"}
-          <textarea
-            maxLength={10000}
-            value={instruction}
-            onChange={(e) => I(e.target.value)}
-          />
-        </label>
-        <button className="primary full">{"Create exercise"}</button>
-      </form>
-    </Modal>
-  );
-}
-function ProgramForm({
-  templates,
-  save,
-}: {
-  templates: Template[];
-  save: (p: Program) => void;
-}) {
-  const [name, N] = useState(""),
-    [ids, I] = useState<string[]>([]);
-  return (
-    <details>
-      <summary>{"Create program"}</summary>
-      <label>
-        {"Program name"}
-        <input
-          maxLength={200}
-          value={name}
-          onChange={(e) => N(e.target.value)}
-        />
-      </label>
-      {templates.map((t) => (
-        <label className="checkbox" key={t.id}>
-          <input
-            type="checkbox"
-            checked={ids.includes(t.id)}
-            onChange={(e) =>
-              I(
-                e.target.checked
-                  ? [...ids, t.id]
-                  : ids.filter((id) => id !== t.id),
-              )
-            }
-          />
-          {t.name}
-        </label>
-      ))}
-      <button
-        className="primary"
-        disabled={!name.trim() || !ids.length}
-        onClick={() => {
-          save({ id: uid(), name: name.trim(), templateIds: ids, rules: [] });
-          N("");
-          I([]);
-        }}
-      >
-        {"Create program"}
-      </button>
-    </details>
-  );
-}
-function RuleForm({
-  program,
-  store,
-  close,
-  save,
-}: {
-  program: Program;
-  store: Store;
-  close: () => void;
-  save: (r: Rule) => void;
-}) {
-  const templates = store.templates.filter((t) =>
-    program.templateIds.includes(t.id),
-  );
-  const [tid, T] = useState(templates[0]?.id || ""),
-    [iid, I] = useState(""),
-    [to, To] = useState(""),
-    [metric, M] = useState<Metric>("sets"),
-    [days, D] = useState(14),
-    [threshold, Th] = useState(3),
-    [sets, S] = useState(2),
-    [target, V] = useState(8),
-    [weight, W] = useState(0);
-  const t = templates.find((t) => t.id === tid);
-  const i = t?.items.find((i) => i.id === iid);
-  const e = store.exercises.find((e) => e.id === i?.exerciseId);
-  return (
-    <Modal title={"Replacement rule"} close={close}>
-      <label>
-        {"Template"}
-        <select
-          value={tid}
-          onChange={(e) => {
-            T(e.target.value);
-            I("");
-            M("sets");
-          }}
-        >
-          {templates.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {"Source exercise"}
-        <select
-          value={iid}
-          onChange={(e) => {
-            I(e.target.value);
-            M("sets");
-            To("");
-          }}
-        >
-          <option value="">{"Select"}</option>
-          {t?.items.map((i) => (
-            <option value={i.id} key={i.id}>
-              {store.exercises.find((e) => e.id === i.exerciseId)?.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="editor-numbers">
-        <label>
-          {"Days"}
-          <NumberInput
-            integer
-            value={days}
-            min={1}
-            max={3650}
-            onValue={(v) => D(Math.round(v))}
-          />
-        </label>
-        <label>
-          {"Threshold"}
-          <NumberInput value={threshold} min={1} onValue={Th} />
-        </label>
-      </div>
-      <label>
-        {"Metric"}
-        <select value={metric} onChange={(e) => M(e.target.value as Metric)}>
-          {(e?.unit === "sec"
-            ? ["sets", "seconds"]
-            : ["sets", "reps", "volume"]
-          ).map((m) => (
-            <option key={m} value={m}>
-              {metrics[m as Metric]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {"Replacement exercise"}
-        <select value={to} onChange={(e) => To(e.target.value)}>
-          <option value="">{"Select"}</option>
-          {store.exercises
-            .filter((x) => x.id !== i?.exerciseId)
-            .map((e) => (
-              <option value={e.id} key={e.id}>
-                {e.name}
-              </option>
-            ))}
-        </select>
-      </label>
-      <p>{"Starting values for the replacement:"}</p>
-      <div className="editor-numbers">
-        <label>
-          {"Sets"}
-          <NumberInput
-            integer
-            value={sets}
-            min={1}
-            max={100}
-            onValue={(v) => S(Math.round(v))}
-          />
-        </label>
-        <label>
-          {store.exercises.find((e) => e.id === to)?.unit === "sec"
-            ? "Seconds"
-            : "Repetitions"}
-          <NumberInput value={target} min={1} onValue={V} />
-        </label>
-        <label>
-          {"Kg"}
-          <NumberInput value={weight} min={0} onValue={W} />
-        </label>
-      </div>
-      <p className="hint">
-        {"Apply the replacement manually after reaching the threshold."}
-      </p>
-      <button
-        className="primary full"
-        disabled={!i || !to}
-        onClick={() =>
-          i &&
-          save({
-            id: uid(),
-            templateId: tid,
-            itemId: i.id,
-            fromExerciseId: i.exerciseId,
-            toExerciseId: to,
-            metric,
-            days,
-            threshold,
-            sets,
-            target,
-            weight,
-          })
-        }
-      >
-        {"Save rule"}
-      </button>
-    </Modal>
   );
 }
 createRoot(document.getElementById("root")!).render(

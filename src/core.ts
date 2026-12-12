@@ -1,4 +1,9 @@
-import { validPlan, type Plan } from "./tracks.ts";
+import {
+  keys as trackKeys,
+  validPlan,
+  type Track,
+  type Plan,
+} from "./tracks.ts";
 export type Unit = "reps" | "sec";
 export type Exercise = {
   id: string;
@@ -23,6 +28,7 @@ export type SessionItem = {
   sets: SetRecord[];
 };
 export type Session = {
+  focusTrack?: Track;
   id: string;
   name: string;
   templateId: string | null;
@@ -266,6 +272,7 @@ function session(s: any): boolean {
   return (
     s &&
     id(s.id) &&
+    (s.focusTrack === undefined || trackKeys.includes(s.focusTrack)) &&
     name(s.name) &&
     (s.templateId === null || text(s.templateId)) &&
     num(s.startedAt) &&

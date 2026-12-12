@@ -57,7 +57,7 @@ const variants: Record<Track, (keyof typeof movements)[]> = {
   plank: ["plank", "floorPlank"],
   bridge: ["bridge"],
 };
-function matches(key: Track, id: string) {
+export function matches(key: Track, id: string) {
   return variants[key].some((v) => "conditioning-" + v === id);
 }
 function legacyLevel(s: Session) {
@@ -74,7 +74,7 @@ function savedLevel(s: Session, key: Track) {
     return key === "slide" || key === "tilt"
       ? 1
       : tracks[key].steps.filter((step) => step <= old).length;
-  return s.items.find((i) => matches(key, i.exercise.id))?.level;
+  return s.items.filter((i) => matches(key, i.exercise.id)).at(-1)?.level;
 }
 export function migrateFoundationSession(session: Session): Session {
   if (!legacyLevel(session)) return session;
@@ -118,7 +118,12 @@ export function ready(
     const rows = s.items.filter((i) => matches(key, i.exercise.id));
     if (
       rows.length &&
-      rows.every((i) => i.sets.length && i.sets.every((x) => x.done))
+      rows.every(
+        (i) =>
+          (!i.level || i.level === level) &&
+          i.sets.length &&
+          i.sets.every((x) => x.done),
+      )
     ) {
       days.add(new Date(s.startedAt).toDateString());
       first = Math.min(first, s.startedAt);
@@ -212,3 +217,15 @@ export function foundationSession(plan: Plan): Session {
       })),
   };
 }
+
+export const foundationCatalog = Array.from(
+  new Map(
+    keys.flatMap((k) =>
+      tracks[k].steps.flatMap((_, i) =>
+        routine(k, { level: i + 1, weight: 1 }).map(
+          (r) => [r.exercise.id, r.exercise] as const,
+        ),
+      ),
+    ),
+  ).values(),
+);

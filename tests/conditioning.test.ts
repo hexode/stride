@@ -73,3 +73,34 @@ test("existing drafts and history keep set data and show the mapped level on eac
   }
   assert.deepEqual(normalizeBuiltinContent(result), result);
 });
+import { changePrescription } from "../src/liveWorkout.ts";
+test("changing squat level replaces only remaining work, preserving recorded levels and other exercises", () => {
+  const p = initialPlan([]);
+  p.squat = { level: 5, weight: 4 };
+  const s = foundationSession(p);
+  const squat = s.items.find((i) => i.exercise.id === "conditioning-squat")!;
+  squat.sets.forEach((set) => (set.done = true));
+  const next = changePrescription(s, "squat", { level: 4, weight: 4 });
+  assert.deepEqual(
+    next.items.find((i) => i.id === squat.id),
+    squat,
+  );
+  const remaining = next.items.filter(
+    (i) => i.exercise.id === "conditioning-squat" && i.level === 4,
+  );
+  assert.equal(remaining.length, 1);
+  assert.deepEqual(remaining[0].sets, [{ done: false, value: 6, weight: 0 }]);
+  assert.ok(!next.items.some((i) => i.exercise.id === "conditioning-goblet"));
+  assert.deepEqual(
+    s.items.filter((i) => i.exercise.id === "conditioning-pull"),
+    next.items.filter((i) => i.exercise.id === "conditioning-pull"),
+  );
+  const reduced = changePrescription(next, "squat", { level: 1, weight: 0 });
+  assert.equal(
+    reduced.items
+      .filter((i) => i.exercise.id === "conditioning-squat")
+      .flatMap((i) => i.sets).length,
+    2,
+  );
+  assert.ok(validStore({ ...newStore(), draft: reduced }));
+});

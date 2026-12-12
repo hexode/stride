@@ -1190,11 +1190,21 @@ function App() {
     </div>
   );
 }
+const GobletSquat = React.lazy(() => import("./GobletSquat"));
 function Help({ exercise }: { exercise: Exercise }) {
+  const [open, setOpen] = useState(false);
   const e = builtinHelp.get(exercise.id) || exercise;
   return (
-    <details className="exercise-help">
+    <details
+      className="exercise-help"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary>{"Instructions"}</summary>
+      {open && e.name.toLowerCase() === "goblet squat" && (
+        <React.Suspense fallback={null}>
+          <GobletSquat />
+        </React.Suspense>
+      )}
       {e.instruction ? (
         <div className="instructions">
           {e.instruction.split("\n").map((line, i) => (
@@ -1565,4 +1575,16 @@ function RuleForm({
     </Modal>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  new URLSearchParams(location.search).get("exercise") === "goblet-squat" ? (
+    <main style={{ maxWidth: 640, margin: "auto", padding: 20 }}>
+      <h1>Goblet Squat</h1>
+      <React.Suspense fallback={null}>
+        <GobletSquat />
+      </React.Suspense>
+      <a href="./">Workout</a>
+    </main>
+  ) : (
+    <App />
+  ),
+);
